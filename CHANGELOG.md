@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-01
+
+- ci(docker): add Dockerfile build + /api/health boot smoke job (#25) (#58)
+- fix(deps): patch critical cross-spawn advisory (GHSA-ghv9-86vm-4v8m) (#59)
+- fix(deps): resolve cross-spawn, sharp, and postcss-selector-parser advisories (lockfile-only) (#60)
+
 ### Changed
 
 - The release workflow publishes to npm through Trusted Publishing (OIDC) instead of an `NPM_TOKEN` secret. The 1.1.1 tag's publish failed on the expired token; a manual run of `release.yml` with `tag` now re-releases an existing tag.
