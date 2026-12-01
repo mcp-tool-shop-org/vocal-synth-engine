@@ -1,8 +1,10 @@
-# Pinned to the node:22 LTS line. The previous pin, node:20.18-slim, could
-# not build at all: it ships Node v20.18.3, while vite@8 and rolldown@1 both
-# require `^20.19.0 || >=22.12.0`. npm only warns EBADENGINE and installs
-# anyway, so the failure surfaced late and unhelpfully, as rolldown's
-# "Cannot find native binding" during `npm run build`.
+# Pinned to the node:26 LTS line (Dependabot #36, following 26 entering
+# Active LTS). Floated here from node:22-slim, which itself replaced
+# node:20.18-slim after that pin could not build at all: it shipped Node
+# v20.18.3, while vite@8 and rolldown@1 both require
+# `^20.19.0 || >=22.12.0`. npm only warns EBADENGINE and installs anyway,
+# so the failure surfaced late and unhelpfully, as rolldown's "Cannot find
+# native binding" during `npm run build`.
 #
 # Track the major, not a patch: a patch pin sitting below a toolchain floor
 # is exactly what broke this. For full reproducibility, pin to an immutable

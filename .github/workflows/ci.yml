@@ -31,6 +31,15 @@ on:
       - 'site/astro.config.mjs'
       # Codecov reads its status and comment settings from this file.
       - 'codecov.yml'
+      # The docker job below builds this Dockerfile directly; a base-image
+      # bump or any other edit here is exactly what #25 was filed over --
+      # nothing previously built it, so a bump could ship broken unnoticed.
+      - 'Dockerfile'
+      - '.dockerignore'
+      # Baked into the image (COPY presets/ presets/); a preset change can
+      # change what /api/health-adjacent boot logging and the image itself
+      # ship, so it has to re-run the build + boot smoke test too.
+      - 'presets/**'
   # No paths filter on pull requests, deliberately: this workflow emits the
   # required status check, and a PR that matched no path (a docs-only change)
   # would never report it and could never merge. Pushes to main stay
@@ -279,3 +288,46 @@ jobs:
           name: bench-results
           path: tests/__bench__/last-run.json
           retention-days: 14
+
+  # ── Docker build + boot smoke test (#25) ──
+  # Nothing before this job ever built the Dockerfile, so a base-image bump
+  # (dependabot's docker ecosystem runs monthly, unattended) could ship a
+  # broken image with every other job green. This builds the real image the
+  # registry would push, boots it with no extra env vars or files beyond
+  # what the Dockerfile itself sets, and polls the same /api/health route
+  # fly.toml / render.yaml probe at their edges.
+  docker:
+    name: docker (build + boot smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build image
+        run: docker build -t vocal-synth-engine:ci .
+
+      - name: Boot container
+        run: docker run -d --name vsynth-smoke -p 4321:4321 vocal-synth-engine:ci
+
+      - name: Poll /api/health until ready (20s budget)
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:4321/api/health; then
+              echo
+              echo "healthy after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::container never answered 200 on /api/health within 20s"
+          exit 1
+
+      - name: Dump container logs on failure
+        if: failure()
+        run: docker logs vsynth-smoke
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f vsynth-smoke
