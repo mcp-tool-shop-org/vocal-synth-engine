@@ -68,10 +68,14 @@ jobs:
     # continue-on-error: true with a dated comment rather than hiding it.
     name: test (${{ matrix.os }} / node-${{ matrix.node-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # On schedule, run Linux only (the weekly audit does not need the ~2x
+        # Windows runner); push/pull_request keep both OSes so the required PR
+        # checks still cover Windows.
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         node-version: [20, 22]
     env:
       NO_COLOR: '1'
@@ -217,6 +221,7 @@ jobs:
   cockpit-tests:
     name: cockpit-tests (ubuntu-latest / node-20)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lint-and-test
     env:
       NO_COLOR: '1'
@@ -260,6 +265,7 @@ jobs:
   bench-gate:
     name: bench-gate (ubuntu-latest / node-20)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: lint-and-test
     env:
       NO_COLOR: '1'
