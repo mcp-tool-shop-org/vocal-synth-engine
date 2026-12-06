@@ -39,6 +39,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { loadVoicePreset } from '../preset/loader.js';
 import {
   renderScoreToWav,
@@ -56,7 +58,7 @@ import { parseVocalScore } from '../types/score.js';
  */
 const SERVER_VERSION = process.env.APP_VERSION ?? 'dev';
 
-const server = new McpServer({
+export const server = new McpServer({
   name: 'vocal-synth-engine',
   version: SERVER_VERSION,
   description: 'Deterministic vocal instrument engine — additive synthesis with formant control',
@@ -92,10 +94,28 @@ const renderScoreArgs = {
     .describe('RNG seed for the noise sources. Pinning this gives byte-identical output across rigs.'),
 };
 
-server.tool(
+// ─── MCP ToolAnnotations policy ──────────────────────────────────────────────
+// Every tool below declares all four boolean hints EXPLICITLY — no implicit SDK
+// defaults. `readOnlyHint` comes from a behavior audit of each handler:
+// render_score drives the in-process synthesis engine (NOT read-only); the
+// other four are pure read/compute paths with zero subprocess, file-write, or
+// delete calls. No handler touches the network or performs destructive updates,
+// so `openWorldHint`/`destructiveHint` are false and `idempotentHint` is true.
+server.registerTool(
   'render_score',
-  "Render a VocalScore through a voice preset and return the WAV audio + telemetry. Use list_presets first to see available preset_ids. Returns base64-encoded WAV bytes (so the client doesn't need a binary channel) alongside provenance (commit, score/wav SHA-256) and telemetry (RTF, peak dBFS, sample-graph max delta).",
-  renderScoreArgs,
+  {
+    description:
+      "Render a VocalScore through a voice preset and return the WAV audio + telemetry. Use list_presets first to see available preset_ids. Returns base64-encoded WAV bytes (so the client doesn't need a binary channel) alongside provenance (commit, score/wav SHA-256) and telemetry (RTF, peak dBFS, sample-graph max delta).",
+    inputSchema: renderScoreArgs,
+    annotations: {
+      // Synthesis path: runs StreamingVocalSynthEngine in-process and returns
+      // WAV bytes in memory (writes no file). Deterministic, local presets only.
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async ({ score, preset_id, deterministic, rng_seed }) => {
     try {
       const result = await renderScoreToWav({
@@ -157,10 +177,21 @@ const phonemizeTextArgs = {
     ),
 };
 
-server.tool(
+server.registerTool(
   'phonemize_text',
-  'Convert lyrics text into ARPAbet PhonemeEvents. With `notes`, returns the time-aligned event array the synth engine consumes (same shape POST /api/phonemize returns). Without `notes`, returns word + syllable structure only (no per-event timings).',
-  phonemizeTextArgs,
+  {
+    description:
+      'Convert lyrics text into ARPAbet PhonemeEvents. With `notes`, returns the time-aligned event array the synth engine consumes (same shape POST /api/phonemize returns). Without `notes`, returns word + syllable structure only (no per-event timings).',
+    inputSchema: phonemizeTextArgs,
+    annotations: {
+      // Pure grapheme-to-phoneme transform over the in-memory CMU dictionary:
+      // no subprocess, no file write, no network.
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async ({ text, language, notes }) => {
     try {
       if (notes && Array.isArray(notes) && notes.length > 0) {
@@ -233,10 +264,20 @@ server.tool(
 
 // ─── list_presets ────────────────────────────────────────────────────────────
 
-server.tool(
+server.registerTool(
   'list_presets',
-  'List every voice preset available under PRESET_DIR. Returns the same shape GET /api/presets returns (id, name, description, tags, defaultTimbre, timbres, sampleRateHz, version). Use this before calling render_score so you know which preset_ids exist.',
-  {},
+  {
+    description:
+      'List every voice preset available under PRESET_DIR. Returns the same shape GET /api/presets returns (id, name, description, tags, defaultTimbre, timbres, sampleRateHz, version). Use this before calling render_score so you know which preset_ids exist.',
+    inputSchema: {},
+    annotations: {
+      // Reads the local PRESET_DIR (readdir + readFile) only; no writes, no network.
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async () => {
     try {
       const presets = listPresets();
@@ -273,10 +314,20 @@ const validateScoreArgs = {
     .describe('VocalScore JSON object (or any value — invalid shapes return a structured error).'),
 };
 
-server.tool(
+server.registerTool(
   'validate_score',
-  "Validate a VocalScore JSON without rendering. Returns `{ ok: true, formatVersion, noteCount, durationSec }` when the score parses cleanly, or `{ ok: false, error: { code, message } }` with Zod issue details on failure. Cheap CI affordance — doesn't allocate a render buffer.",
-  validateScoreArgs,
+  {
+    description:
+      "Validate a VocalScore JSON without rendering. Returns `{ ok: true, formatVersion, noteCount, durationSec }` when the score parses cleanly, or `{ ok: false, error: { code, message } }` with Zod issue details on failure. Cheap CI affordance — doesn't allocate a render buffer.",
+    inputSchema: validateScoreArgs,
+    annotations: {
+      // Pure in-memory Zod parse/validate; no subprocess, file write, or network.
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async ({ score }) => {
     try {
       const parsed = parseVocalScore(JSON.stringify(score));
@@ -329,10 +380,20 @@ const inspectPresetArgs = {
     .describe('Preset id — same shape required by render_score.preset_id.'),
 };
 
-server.tool(
+server.registerTool(
   'inspect_preset',
-  'Load + validate a preset by id and return its manifest metadata, per-timbre harmonics, frequency-axis bounds, harmonic energy, and declared defaults. Same JSON shape `vse-inspect --json` emits. A passing inspection also proves the preset is structurally valid and its assets are readable.',
-  inspectPresetArgs,
+  {
+    description:
+      'Load + validate a preset by id and return its manifest metadata, per-timbre harmonics, frequency-axis bounds, harmonic energy, and declared defaults. Same JSON shape `vse-inspect --json` emits. A passing inspection also proves the preset is structurally valid and its assets are readable.',
+    inputSchema: inspectPresetArgs,
+    annotations: {
+      // Reads the preset manifest + float32 asset files from disk; no writes, no network.
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  },
   async ({ preset_id }) => {
     try {
       const manifestPath = resolvePresetPath(preset_id);
@@ -403,7 +464,26 @@ async function main(): Promise<void> {
   console.error(`vocal-synth-engine MCP server v${SERVER_VERSION} running on stdio`);
 }
 
-main().catch((err: unknown) => {
-  console.error('vocal-synth-engine MCP fatal:', err);
-  process.exit(1);
-});
+/**
+ * Only grab stdio when executed directly as the `vocal-synth-engine-mcp`
+ * binary. When this module is imported — e.g. the tools/list annotation test
+ * connects an in-memory transport to the exported `server` — tool registration
+ * still runs but we must NOT connect stdio. realpath both sides so an npm bin
+ * symlink still resolves to a direct run.
+ */
+function isDirectRun(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectRun()) {
+  main().catch((err: unknown) => {
+    console.error('vocal-synth-engine MCP fatal:', err);
+    process.exit(1);
+  });
+}
