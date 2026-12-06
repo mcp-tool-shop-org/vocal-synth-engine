@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-06
+
+### Fixed
+- Migrated all 5 voice tools to `registerTool` with explicit 4-hint `ToolAnnotations` ([#69](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/69)).
+- Added M8ven Live Score badge ([#68](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/68)), consolidated Dependabot + TS 7.0.2 updates ([#67](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/67)), and pinned Atlas 1.28.0 ([#65](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/65)).
+
 ## [1.1.2] - 2026-12-01
 
 - ci(docker): add Dockerfile build + /api/health boot smoke job (#25) (#58)
