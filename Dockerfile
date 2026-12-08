@@ -7,9 +7,9 @@
 # native binding" during `npm run build`.
 #
 # Track the major, not a patch: a patch pin sitting below a toolchain floor
-# is exactly what broke this. For full reproducibility, pin to an immutable
-# digest (`@sha256:<digest>`) — see SCORECARD.md "Open Items" (C-014).
-FROM node:26-slim AS builder
+# is exactly what broke this. Pinned to an immutable digest for full
+# reproducibility and OpenSSF Scorecard Pinned-Dependencies compliance.
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -22,7 +22,7 @@ COPY apps/ apps/
 
 RUN npm run build
 
-FROM node:26-slim
+FROM node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 RUN groupadd -r vsynth && useradd -r -g vsynth vsynth
 
 WORKDIR /app

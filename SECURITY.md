@@ -4,11 +4,16 @@
 
 | Version | Supported |
 |---------|-----------|
-| 1.0.x   | Yes       |
+| 1.1.x   | Yes       |
+| < 1.1   | No        |
 
 ## Reporting a Vulnerability
 
-Email: **64996768+mcp-tool-shop@users.noreply.github.com**
+Please report security vulnerabilities privately via GitHub Security Advisories:
+
+- <https://github.com/mcp-tool-shop-org/vocal-synth-engine/security/advisories/new>
+
+Do not open a public issue for an unpatched vulnerability. You may also contact **64996768+mcp-tool-shop@users.noreply.github.com** if you cannot use GitHub Security Advisories.
 
 Include:
 - Description of the vulnerability
@@ -22,7 +27,7 @@ Include:
 |--------|--------|
 | Acknowledge report | 48 hours |
 | Assess severity | 7 days |
-| Release fix | 30 days |
+| Release fix / coordinated disclosure | 90 days |
 
 ## Scope
 
@@ -37,4 +42,4 @@ Vocal Synth Engine is a **deterministic vocal instrument engine** with WebSocket
 
 - **CI audit threshold:** `npm audit --audit-level=high --omit=dev` runs on every push, PR, and weekly (Monday 06:00 UTC).
 - **Blocking severity:** `high` and `critical` block CI. `moderate` and `low` are reported but do not block.
-- **Update mechanism:** Dependabot opens monthly grouped npm + GitHub Actions + Docker PRs.
+- **Update mechanism:** Dependabot handles grouped npm (weekly), GitHub Actions (monthly), and Docker (monthly) dependency checks.

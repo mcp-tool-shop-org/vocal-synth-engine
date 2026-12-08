@@ -9,9 +9,8 @@ name: Release
 #
 # Publishing is tokenless: npm Trusted Publishing (OIDC) for
 # @mcptoolshop/vocal-synth-engine, bound on npmjs.com to this repo and this
-# filename (release.yml). No NPM_TOKEN; do not rename this file. It needs
-# npm >= 11.5.1, which the ship job installs after `npm ci` (a newer npm run
-# before `npm ci` blocks dependency install scripts).
+# filename (release.yml). No NPM_TOKEN; do not rename this file. Node 24 ships
+# npm >= 11.5.0 natively for OIDC Trusted Publishing.
 #
 # Triggering: push a `v*` tag (e.g. `git tag v1.0.4 && git push --tags`).
 # workflow_dispatch with `tag` re-runs the release for an existing tag (the
@@ -34,8 +33,7 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release-${{ inputs.tag || github.ref }}
@@ -50,12 +48,15 @@ jobs:
   verify:
     name: verify (ubuntu-latest / node-20)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       NO_COLOR: '1'
       FORCE_COLOR: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -92,11 +93,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
+          node-version: '24'
           cache: npm
           registry-url: 'https://registry.npmjs.org'
 
@@ -128,20 +130,7 @@ jobs:
           echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG_REF" >> "$GITHUB_OUTPUT"
 
-      # Trusted Publishing needs npm >= 11.5.1; Node 20 ships npm 10. Install a
-      # pinned npm 11 into a sandbox and put it first on PATH (an in-place
-      # `npm i -g npm` can race on Node 20's npm). It comes after `npm ci` so
-      # the dependency install keeps Node's own npm and its install scripts.
-      - name: npm 11 for Trusted Publishing
-        run: |
-          SANDBOX="$HOME/.npm-cli-sandbox"
-          mkdir -p "$SANDBOX"
-          cd "$SANDBOX"
-          echo '{"name":"npm-cli-sandbox","version":"0.0.0","private":true}' > package.json
-          npm install --no-save --no-audit --no-fund --silent npm@^11.5.1
-          echo "$SANDBOX/node_modules/.bin" >> "$GITHUB_PATH"
-          echo "npm now: $("$SANDBOX/node_modules/.bin/npm" --version)"
-
+      # Node 24 ships npm >= 11.5.0 natively for OIDC Trusted Publishing.
       - name: Publish to npm with provenance (Trusted Publishing, no token)
         run: npm publish --provenance --access public
 
@@ -171,11 +160,14 @@ jobs:
           cat /tmp/release-notes.md
           echo "--- end ---"
 
-      - name: Create GitHub release
+      - name: Create draft GitHub release and publish (immutable release flow)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ steps.version-check.outputs.tag }}" \
-            --title "${{ steps.version-check.outputs.tag }}" \
+          TAG="${{ steps.version-check.outputs.tag }}"
+          gh release create "$TAG" \
+            --draft \
+            --title "$TAG" \
             --notes-file "${{ steps.changelog.outputs.notes_file }}" \
             --verify-tag
+          gh release edit "$TAG" --draft=false
