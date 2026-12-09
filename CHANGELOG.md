@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-08
+
+### Security & CI
+- Added OpenSSF Scorecard workflow ([#71](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/71)) and OpenSSF Best Practices Passing badge ([#73](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/73)).
+- Hardened CI/release workflows and supply-chain controls: top-level `permissions: {}` with per-job least privilege, `persist-credentials: false` on checkouts, immutable `@sha256` digest pinning in `Dockerfile`, Node 24 native OIDC Trusted Publishing with draft-then-publish immutable GitHub Releases, updated `SECURITY.md` disclosure policy, and `open-pull-requests-limit: 0` in Dependabot config ([#72](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/72)).
+
 ## [1.1.3] - 2026-12-06
 
 ### Fixed
