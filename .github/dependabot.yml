@@ -51,7 +51,7 @@ updates:
     commit-message:
       prefix: "chore(ci)"
 
-  # Docker base image (Dockerfile) — node:20-slim minor bumps, monthly.
+  # Docker base image (Dockerfile) — node:26-slim digest bumps, monthly.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

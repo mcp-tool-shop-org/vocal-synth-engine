@@ -2,7 +2,7 @@ import { VocalScore, VocalNote, PhonemeEvent, TimbreId } from '../types/score.js
 import { LoadedVoicePreset } from '../preset/schema.js';
 import { BlockRenderer, MonophonicRenderer, RenderParams } from './renderer.js';
 import { midiToHz, centsToRatio, calculateVibrato, calculateAdsr, interpAutomation } from './curves.js';
-import { getConsonantProfile, consonantEnvelope, ConsonantProfile } from './consonantProfiles.js';
+import { getConsonantProfile, consonantEnvelope } from './consonantProfiles.js';
 import { getVowelBlendWeights, TimbreBlendWeights } from '../phonemize/arpabet.js';
 
 export interface StreamingVocalSynthConfig {
@@ -112,8 +112,6 @@ export class StreamingVocalSynthEngine {
   private phonemes: PhonemeEvent[];
   /** Cursor for O(1) amortized phoneme lookup */
   private phonemeCursor: number = 0;
-  /** Last vowel timbre hint (consonants inherit surrounding vowel context) */
-  private lastVowelTimbre: string | null = null;
   /** Last vowel blend weights (consonants/gaps hold these) */
   private lastVowelBlend: TimbreBlendWeights | null = null;
   /** Smoothed harmonic suppression gain (prevents clicks on consonant→vowel) */
@@ -480,12 +478,8 @@ export class StreamingVocalSynthEngine {
             blend = getVowelBlendWeights(activePhoneme.phoneme);
             if (blend) {
               this.lastVowelBlend = blend;
-              this.lastVowelTimbre = activePhoneme.timbreHint ?? null;
             } else {
-              // Unknown vowel — fall back to timbreHint hard switch
-              if (activePhoneme.timbreHint) {
-                this.lastVowelTimbre = activePhoneme.timbreHint;
-              }
+              // Unknown vowel — fall back to last vowel blend
               blend = this.lastVowelBlend;
             }
           } else {
@@ -768,7 +762,6 @@ export class StreamingVocalSynthEngine {
     // Reset smoothed harmonic-suppression — its slow lerp would otherwise
     // hold a stale consonant target across the seek boundary.
     this.smoothedHarmonicGain = 1.0;
-    this.lastVowelTimbre = null;
     this.lastVowelBlend = null;
   }
 
@@ -788,7 +781,6 @@ export class StreamingVocalSynthEngine {
       v.renderer.resetPhase();
     }
     this.smoothedHarmonicGain = 1.0;
-    this.lastVowelTimbre = null;
     this.lastVowelBlend = null;
     // Re-seed smoothed timbre weights to the default timbre, mirroring the
     // constructor's initial state — without this a previous render's blend
@@ -817,7 +809,6 @@ export class StreamingVocalSynthEngine {
       v.renderer.resetPhase();
     }
     this.smoothedHarmonicGain = 1.0;
-    this.lastVowelTimbre = null;
     this.lastVowelBlend = null;
     // Note: panic() does NOT rewind the render cursor — the operator may
     // want to keep playing forward after silencing the stuck voices. Use

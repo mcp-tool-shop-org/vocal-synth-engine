@@ -89,8 +89,10 @@ async function runShutdown(
   }, deadline);
   if (typeof deadlineTimer.unref === 'function') deadlineTimer.unref();
 
-  // 1) Stop accepting new HTTP connections.  Existing requests still drain.
-  await new Promise<void>((resolve) => {
+  // 1) Stop accepting new HTTP connections immediately, but do NOT await the
+  //    close callback until after upgraded WebSocket sockets are closed —
+  //    Node's http.Server.close callback waits for all upgraded sockets to end.
+  const httpClosed = new Promise<void>((resolve) => {
     ctx.httpServer.close((err) => {
       if (err) logger.warn({ err: err.message }, 'http_close_warning');
       logger.info({ phaseMs: Date.now() - start }, 'shutdown_http_closed');
@@ -125,6 +127,9 @@ async function runShutdown(
     } catch {}
   }
   logger.info({ phaseMs: Date.now() - start, wsClosed }, 'shutdown_ws_closed');
+
+  ctx.httpServer.closeIdleConnections?.();
+  await httpClosed;
 
   // 4) Custom teardown (e.g. JamSessionManager.destroyAll).
   if (ctx.onShutdown) {

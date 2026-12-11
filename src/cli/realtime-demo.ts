@@ -142,7 +142,7 @@ if (isMainThread) {
       const start = performance.now();
       
       // Render block (no allocations inside the hot loop)
-      const block = engine.render(config.blockSize);
+      void engine.render(config.blockSize);
       
       const end = performance.now();
       const renderTimeMs = end - start;

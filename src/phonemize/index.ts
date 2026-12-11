@@ -1,9 +1,9 @@
 /** Public API: lyrics text → PhonemeEvent[] with timbre hints. */
 
 import { VocalNote, PhonemeEvent } from '../types/score.js';
-import { ParsedPhoneme, getTimbreHint } from './arpabet.js';
+import { getTimbreHint } from './arpabet.js';
 import { textToPhonemes, WordPhonemes } from './g2p.js';
-import { syllabify, Syllable, formatSyllables } from './syllabify.js';
+import { syllabify, Syllable } from './syllabify.js';
 
 export { tokenizeLyrics, lookupWord, fallbackG2P, textToPhonemes } from './g2p.js';
 export { syllabify, formatSyllables } from './syllabify.js';

@@ -92,15 +92,29 @@ export async function authFetch(input: RequestInfo | URL, init?: RequestInit): P
   return res;
 }
 
+function toBase64Url(input: string): string {
+  const bytes = new TextEncoder().encode(input);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 /**
- * Query-string fragment for WebSocket URLs.  Returns "?token=..." when a token
- * is set, or "" when not.  The standard WebSocket constructor does not allow
- * custom headers — the server (index.prod.ts:64, :134) reads the token from
- * the query string for /ws + /ws/jam specifically.  HTTP routes do NOT accept
- * the query token (S-004).
+ * Subprotocol array for authenticated browser WebSockets (`Sec-WebSocket-Protocol`).
+ * Avoids putting bearer credentials into `?token=` URL query strings where
+ * proxies or browser history might log them.
+ */
+export function wsAuthProtocols(): string[] | undefined {
+  if (!cachedToken) return undefined;
+  return ['vse.v1', `vse.bearer.${toBase64Url(cachedToken)}`];
+}
+
+/**
+ * Legacy empty/deprecated helper retained for backward-compat imports.
+ * Prefer `wsAuthProtocols()` on `new WebSocket(url, wsAuthProtocols())`.
  */
 export function wsTokenSuffix(): string {
-  return cachedToken ? `?token=${encodeURIComponent(cachedToken)}` : '';
+  return '';
 }
 
 /**

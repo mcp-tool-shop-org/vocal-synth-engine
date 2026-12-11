@@ -27,6 +27,7 @@
  * would require a SIGHUP handler we deliberately don't introduce here.
  */
 import type { Request, Response, NextFunction } from 'express';
+import type { IncomingMessage } from 'node:http';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { authFailuresTotal } from '../util/metrics.js';
@@ -219,6 +220,66 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
     });
   }
   next();
+}
+
+export const WS_PROTOCOL_V1 = 'vse.v1';
+export const WS_BEARER_SUBPROTOCOL_PREFIX = 'vse.bearer.';
+
+/**
+ * WebSocket `handleProtocols` callback for `ws.WebSocketServer`.
+ * Selects the non-secret `vse.v1` subprotocol when offered so the browser
+ * handshake succeeds without echoing the `vse.bearer.<b64url>` credential back
+ * in response headers.
+ */
+export function handleWsProtocols(protocols: Set<string>): string | false {
+  if (protocols.has(WS_PROTOCOL_V1)) return WS_PROTOCOL_V1;
+  const first = protocols.values().next().value;
+  if (typeof first === 'string' && !first.startsWith(WS_BEARER_SUBPROTOCOL_PREFIX)) {
+    return first;
+  }
+  return false;
+}
+
+/**
+ * Extract a bearer token from a WebSocket upgrade request.
+ * Precedence:
+ *   1. `Authorization: Bearer <token>` header (Node / CLI / reverse-proxy clients)
+ *   2. `Sec-WebSocket-Protocol: vse.v1, vse.bearer.<base64url>` header (browser SPA, avoids URL query-string leakage)
+ *   3. `?token=<token>` query param fallback (legacy clients; disable via `DISABLE_WS_QUERY_TOKEN=true`)
+ */
+export function extractWsToken(req: Pick<IncomingMessage, 'headers' | 'url'>, parsedUrl?: URL): string | undefined {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice('Bearer '.length).trim();
+    if (bearer.length > 0) return bearer;
+  }
+
+  const protoHeader = req.headers['sec-websocket-protocol'];
+  const rawProtos = Array.isArray(protoHeader) ? protoHeader.join(',') : protoHeader;
+  if (typeof rawProtos === 'string' && rawProtos.length > 0) {
+    for (const part of rawProtos.split(',')) {
+      const trimmed = part.trim();
+      if (trimmed.startsWith(WS_BEARER_SUBPROTOCOL_PREFIX)) {
+        const b64 = trimmed.slice(WS_BEARER_SUBPROTOCOL_PREFIX.length);
+        if (b64.length > 0 && /^[A-Za-z0-9_-]+$/.test(b64)) {
+          try {
+            const decoded = Buffer.from(b64, 'base64url').toString('utf8');
+            if (decoded.length > 0) return decoded;
+          } catch {
+            // ignore malformed subprotocol token
+          }
+        }
+      }
+    }
+  }
+
+  if (process.env.DISABLE_WS_QUERY_TOKEN !== 'true') {
+    const u = parsedUrl ?? new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const q = u.searchParams.get('token');
+    if (q && q.length > 0) return q;
+  }
+
+  return undefined;
 }
 
 export function requireWsAuth(token: string | undefined): boolean {

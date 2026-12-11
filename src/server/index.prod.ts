@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { existsSync } from 'node:fs';
 import express from 'express';
 import { createApp } from './app.js';
-import { requireWsAuth } from './middleware/auth.js';
+import { requireWsAuth, extractWsToken, handleWsProtocols } from './middleware/auth.js';
 import { getPresetDirInfo } from './services/renderScoreToWav.js';
 import { LiveSession } from './services/LiveSession.js';
 import { JamSessionManager } from './services/JamSessionManager.js';
@@ -46,14 +46,14 @@ if (existsSync(cockpitDist)) {
   });
 } else {
   logger.warn({ cockpitDist }, 'boot_cockpit_missing');
-  app.use((req, res) => {
+  app.use((_req, res) => {
     res.status(404).send('Cockpit UI not built. Run npm run build:cockpit');
   });
 }
 
 // ── WebSocket: Live Mode ───────────────────────────────────────
 const MAX_CONCURRENT_SESSIONS = Number(process.env.MAX_LIVE_SESSIONS) || 4;
-const wss = new WebSocketServer({ server, path: "/ws" });
+const wss = new WebSocketServer({ server, path: "/ws", handleProtocols: handleWsProtocols });
 const activeSessions = new Map<WsWebSocket, LiveSession>();
 
 // SB-004: heartbeat ping/pong so dead clients are reaped, not leaked.
@@ -61,7 +61,7 @@ attachHeartbeat(wss, 'live');
 
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
-  const token = url.searchParams.get('token') ?? undefined;
+  const token = extractWsToken(req, url);
   if (!requireWsAuth(token)) {
     ws.close(4001, 'Unauthorized');
     return;
@@ -124,14 +124,14 @@ wss.on('connection', (ws, req) => {
 
 // ── WebSocket: Jam Mode ──────────────────────────────────────
 const jamManager = new JamSessionManager();
-const wssJam = new WebSocketServer({ server, path: "/ws/jam" });
+const wssJam = new WebSocketServer({ server, path: "/ws/jam", handleProtocols: handleWsProtocols });
 
 // SB-004: same heartbeat policy for jam sessions.
 attachHeartbeat(wssJam, 'jam');
 
 wssJam.on('connection', (ws, req) => {
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
-  const token = url.searchParams.get('token') ?? undefined;
+  const token = extractWsToken(req, url);
   if (!requireWsAuth(token)) {
     ws.close(4001, 'Unauthorized');
     return;

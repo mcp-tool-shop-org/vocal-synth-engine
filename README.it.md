@@ -8,29 +8,32 @@
 
 <p align="center">
   <a href="https://github.com/mcp-tool-shop-org/vocal-synth-engine/actions/workflows/ci.yml"><img src="https://github.com/mcp-tool-shop-org/vocal-synth-engine/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://codecov.io/gh/mcp-tool-shop-org/vocal-synth-engine"><img src="https://codecov.io/gh/mcp-tool-shop-org/vocal-synth-engine/graph/badge.svg" alt="Coverage"></a>
+  <a href="https://www.npmjs.com/package/@mcptoolshop/vocal-synth-engine"><img src="https://img.shields.io/npm/v/@mcptoolshop/vocal-synth-engine" alt="npm"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT">
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node >=20">
-  <img src="https://img.shields.io/badge/status-pre--release-orange" alt="Status: pre-release">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/vocal-synth-engine"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/vocal-synth-engine/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/en/projects/17836"><img src="https://www.bestpractices.dev/projects/17836/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
-<p align="center"><strong>Motore per strumenti vocali deterministico: sintesi additiva, preset vocali, streaming WebSocket in tempo reale, sessioni musicali collaborative multiutente, interfaccia utente intuitiva.</strong></p>
+[![Punteggio M8ven](https://m8ven.ai/badge/mcp/mcp-tool-shop-org/vocal-synth-engine)](https://m8ven.ai/mcp/mcp-tool-shop-org/vocal-synth-engine?s=readme)
 
-Un motore per strumenti vocali deterministico, sviluppato in TypeScript. Permette di riprodurre voci cantate a partire da dati musicali, utilizzando la sintesi additiva, preset vocali e streaming WebSocket in tempo reale. È possibile suonare in diretta tramite tastiera/MIDI, collaborare in sessioni musicali con più utenti, oppure generare file audio in formato WAV a partire dalle partiture.
+<p align="center"><strong>Motore deterministico per strumenti vocali: sintesi additiva, preset vocali, streaming WebSocket in tempo reale, sessioni di jam multiutente, interfaccia utente a pannello di controllo</strong></p>
 
-**Stato:** v1.0.3. Il codice sorgente non è ancora stato pubblicato su npm. Installare direttamente dal codice sorgente fino alla pubblicazione della versione v1.0.4 (vedere [Installazione](#installazione)).
+Un motore deterministico per strumenti vocali, sviluppato in TypeScript. Genera voci cantate a partire da dati di partitura utilizzando la sintesi additiva, i preset vocali e lo streaming WebSocket in tempo reale. Riproduci in diretta tramite tastiera/MIDI, collabora in sessioni di jam multiutente o genera partiture in formato WAV.
 
 ## Cosa fa
 
-- **Sintesi vocale additiva** — armoniche parziali + inviluppo spettrale + rumore residuo.
-- **15 preset vocali** — analisi preesistente delle voci di Kokoro TTS, insieme a preset di laboratorio, ognuno con molteplici timbri.
-- **Rendering polifonico** — polifonia massima configurabile, con gestione dello stato per ogni voce e possibilità di "furto" di voci.
-- **Modalità live** — riproduzione di note tramite tastiera o MIDI, con streaming audio WebSocket in tempo reale.
-- **Sessioni collaborative** — sessioni collaborative multiutente con autorità dell'host, attribuzione dei partecipanti e possibilità di registrazione.
-- **Importazione di partiture** — caricamento di un file `VocalScore` in una traccia per la riproduzione automatica sincronizzata con il trasporto.
-- **Registrazione ed esportazione** — registrazione di performance in tempo reale su un "EventTape", esportazione in formato WAV con informazioni complete sulla provenienza.
-- **Testi e fonemi** — pipeline da grafema a fonema, con visualizzazione delle "lane" dei fonemi.
-- **Interfaccia utente (Cockpit)** — applicazione web SPA (Single Page Application) con editor di piano, tastiera live, pad XY, libreria di rendering e telemetria.
-- **Determinismo** — generatore di numeri casuali con seme, output riproducibile a partire dagli stessi input.
+- **Sintesi vocale additiva:** armoniche parziali + inviluppo spettrale + residuo di rumore
+- **15 preset vocali:** artefatti di analisi congelati dalle voci TTS di Kokoro + preset di laboratorio, ciascuno con più timbri
+- **Rendering polifonico:** polifonia massima configurabile con gestione dello stato per ogni voce e "voice stealing"
+- **Modalità live:** riproduci note tramite tastiera o MIDI con streaming audio WebSocket in tempo reale
+- **Sessioni di jam:** sessioni collaborative multiutente con autorità dell'host, attribuzione dei partecipanti e registrazione
+- **Input della partitura:** carica un file `VocalScore` in una traccia per la riproduzione automatica sincronizzata con il tempo
+- **Registrazione ed esportazione:** registra le esecuzioni in diretta in un file EventTape, esporta in WAV con informazioni complete sull'origine
+- **Testi e fonemi:** pipeline da grafema a fonema con visualizzazione della traccia dei fonemi
+- **Interfaccia utente a pannello di controllo:** SPA basata su browser con editor di piano roll, tastiera live, pad XY, banca di rendering e telemetria
+- **Deterministico:** RNG con seme, output riproducibile dagli stessi input
 
 ## Architettura
 
@@ -56,33 +59,41 @@ Un motore per strumenti vocali deterministico, sviluppato in TypeScript. Permett
 
 **Directory principali:**
 
-| Elenco. | Scopo. |
+| Directory | Scopo |
 |-----------|---------|
-| `src/engine/` | Sintetizzatore principale: motore di rendering a blocchi, sistema di streaming, curve ADSR/vibrato. |
-| `src/dsp/` | Elaborazione del segnale: Trasformata di Fourier veloce (FFT), rilevamento della frequenza fondamentale. |
-| `src/preset/` | Schema, caricatore e risolutore per le impostazioni vocali. |
-| `src/server/` | Server API Express + WebSocket, gestore di sessioni musicali collaborative. |
-| `src/types/` | Tipi condivisi: punteggi, protocollo di collaborazione, impostazioni predefinite. |
-| `src/cli/` | Strumenti a riga di comando (CLI) per l'utente (analyze, build-preset, compare, inspect, play-score, resynth, gen-vowel-wav, realtime-demo). |
-| `scripts/` | Creare/testare script di regressione (non inclusi nella distribuzione, non parte di `npm test`). |
-| `apps/cockpit/` | Interfaccia utente per il controllo del browser (sviluppata con Vite e TypeScript standard). |
-| `presets/` | 15 preset di equalizzazione vocale, inclusi i dati timbrici in formato binario. |
+| `src/engine/` | Sintetizzatore principale: motore di rendering a blocchi, motore di streaming, curve ADSR/vibrato |
+| `src/dsp/` | Elaborazione del segnale: FFT, rilevamento del tono |
+| `src/preset/` | Schema, caricatore e resolver VoicePreset |
+| `src/server/` | Server API Express + WebSocket, gestore delle sessioni di jam |
+| `src/types/` | Tipi condivisi: partiture, protocollo di jam, preset |
+| `src/cli/` | Strumenti CLI rivolti all'utente (analyze, build-preset, compare, inspect, play-score, resynth, gen-vowel-wav, phonemize, score-from-midi) |
+| `tests/` | Suite di test Vitest (unit, property-fuzz, MCP, REST e integrazione WebSocket) |
+| `apps/cockpit/` | Interfaccia utente a pannello di controllo del browser (Vite + vanilla TS) |
+| `presets/` | 15 preset vocali raggruppati con dati binari del timbro |
 
-## Installa
+## Installazione
 
-Il pacchetto `@mcptoolshop/vocal-synth-engine` non è ancora stato pubblicato su npm. Fino alla versione 1.0.4, installare direttamente dal codice sorgente:
+Installa da npm (pubblicato con attestazioni di provenienza Sigstore):
+
+```bash
+npm install @mcptoolshop/vocal-synth-engine
+```
+
+Oppure esegui direttamente il server MCP stdio senza installazione globale:
+
+```bash
+npx -y -p @mcptoolshop/vocal-synth-engine vocal-synth-engine-mcp
+```
+
+Le esportazioni di sottopercorsi pubblici includono `@mcptoolshop/vocal-synth-engine` (root), `/engine/live`, `/engine/streaming`, `/engine/renderer`, `/engine/curves`, `/engine/consonantProfiles`, `/preset/loader`, `/preset/schema`, `/phonemize`, `/types/score`, `/types/scoreSchema` e `/server`.
+
+Per lavorare da un checkout del codice sorgente locale:
 
 ```bash
 git clone https://github.com/mcp-tool-shop-org/vocal-synth-engine.git
 cd vocal-synth-engine
 npm ci
 npm run build
-```
-
-Per "fissare" un commit specifico in un progetto derivato:
-
-```bash
-npm install github:mcp-tool-shop-org/vocal-synth-engine#<commit-sha>
 ```
 
 ## Avvio rapido
@@ -92,48 +103,48 @@ npm ci
 npm run dev
 ```
 
-Il server di sviluppo è accessibile all'indirizzo `http://localhost:4321`. L'interfaccia utente di Cockpit è disponibile sullo stesso indirizzo.
+Il server di sviluppo si avvia all'indirizzo `http://localhost:4321`. L'interfaccia utente a pannello di controllo viene servita dalla stessa porta.
 
-## Interfaccia utente della cabina di pilotaggio
+## Interfaccia utente a pannello di controllo
 
-La dashboard è un'applicazione web single-page (SPA) accessibile tramite browser e presenta tre schede:
+Il pannello di controllo è una SPA basata su browser con tre schede:
 
 ### Editor di partiture
-- Tastiera virtuale con funzionalità di trascinamento per creare, spostare e ridimensionare le note (intervallo C2-C6).
-- Controlli per singola nota: intensità, timbro, effetto "soffio", vibrato, portamento.
-- Inserimento di testi con generazione automatica dei fonemi.
-- Sovrapposizione di una traccia fonetica sincronizzata con la tastiera virtuale.
-- Esportazione in formato WAV con impostazioni predefinite configurabili, polifonia, seme e BPM.
+- Piano roll con possibilità di creare, spostare e ridimensionare le note tramite trascinamento (intervallo C2-C6)
+- Controlli per ogni nota: velocità, timbro, "breathiness", vibrato, portamento
+- Input del testo con generazione automatica dei fonemi
+- Sovrapposizione della traccia dei fonemi sincronizzata con il piano roll
+- Rendering in WAV con preset, polifonia, seme e BPM configurabili
 
 ### Modalità live
-- Tastiera cromatica a 24 tasti (mouse + assegnazione di tasti)
-- Ingresso MIDI con filtro dei canali
-- Pad XY per la modulazione in tempo reale del timbro (asse X) e della "respirazione" (asse Y)
-- Pedale di sustain, cursori per la sensibilità alla velocità/respirazione, controlli del vibrato
+- Tastiera cromatica a 24 tasti (mouse + combinazioni di tasti)
+- Input del dispositivo MIDI con filtro del canale
+- Pad XY per la modifica del timbro in tempo reale (X) e del "breathiness" (Y)
+- Pedale di sustain, cursori di velocità/breathiness, controlli del vibrato
 - Metronomo con griglia di quantizzazione (1/4, 1/8, 1/16)
-- Calibrazione della latenza (preset "bassa", "equilibrata", "sicura")
-- Possibilità di registrare le performance e salvarle nella libreria di rendering
-- Telemetria in tempo reale: numero di voci, picco in dBFS, RTF (Real-Time Factor), rischio di "click", jitter del WS (Waveform Synthesis).
+- Calibrazione della latenza (preset basso/bilanciato/sicuro)
+- Registra le esecuzioni e salvale nella banca di rendering
+- Telemetria in diretta: voci, picco dBFS, RTF, rischio di clic, jitter WS
 
-### Render Bank
-- Esplorare, riprodurre, salvare, rinominare ed eliminare i rendering salvati.
-- Caricare il punteggio di un rendering nell'editor.
-- Confronto telemetrico affiancato tra i rendering.
-- Tracciamento della provenienza: commit SHA, hash del punteggio, hash WAV.
+### Banca di rendering
+- Sfoglia, riproduci, fissa, rinomina ed elimina i rendering salvati
+- Carica la partitura di un rendering nell'editor
+- Confronto della telemetria affiancata tra i rendering
+- Tracciamento della provenienza: SHA del commit, hash della partitura, hash del WAV
 
-## Sessioni di Jam
+## Sessioni di jam
 
 Sessioni collaborative multiutente tramite WebSocket (`/ws/jam`):
 
-- **Autorità dell'host** — il creatore della sessione controlla il trasporto, le tracce, la registrazione e la quantizzazione.
-- **Partecipazione degli ospiti** — gli ospiti possono suonare note su qualsiasi traccia, ma non possono modificare lo stato della sessione.
-- **Proprietà delle tracce** — le tracce appartengono al loro creatore; solo il proprietario o l'host possono modificarle/eliminarle.
-- **Attribuzione dei partecipanti** — ogni evento di nota nella EventTape registra chi l'ha suonata.
-- **Modalità di input del punteggio** — caricare un `VocalScore` in una traccia per la riproduzione automatica sincronizzata con il trasporto.
-- **Registrazione** — catturare le note di tutti i partecipanti in una EventTape, esportare in formato WAV.
-- **Metronomo** — metronomo condiviso con BPM e tempo configurabili.
+- **Autorità dell'host:** il creatore della sessione controlla il tempo, le tracce, la registrazione e la quantizzazione
+- **Partecipazione degli ospiti:** gli ospiti possono riprodurre note su qualsiasi traccia, ma non possono modificare lo stato della sessione
+- **Proprietà della traccia:** le tracce appartengono al loro creatore; solo il proprietario o l'host possono modificarle o eliminarle
+- **Attribuzione dei partecipanti:** ogni evento di nota nel file EventTape registra chi lo ha suonato
+- **Modalità di input della partitura:** carica un file `VocalScore` in una traccia per la riproduzione automatica sincronizzata con il tempo
+- **Registrazione:** registra tutte le note dei partecipanti in un file EventTape, esporta in WAV
+- **Metronomo:** metronomo condiviso con BPM e tempo configurabili
 
-### Protocollo di Jam
+### Protocollo di jam
 
 I client si connettono a `/ws/jam` e scambiano messaggi JSON:
 
@@ -151,41 +162,41 @@ Client: track_set_score → Server: score_status
 
 | Endpoint | Metodo | Autenticazione | Descrizione |
 |----------|--------|------|-------------|
-| `/api/health` | GET | No | Stato del server, versione, uptime |
-| `/api/presets` | GET | No | Elenco dei preset vocali con timbri e metadati. |
-| `/api/phonemize` | POST | Sì | Convertire il testo dei testi in eventi fonetici. |
-| `/api/render` | POST | Sì | Renderizzare un punteggio in formato WAV. |
-| `/api/renders` | GET | Sì | Elencare tutti i rendering salvati. |
-| `/api/renders/:id/audio.wav` | GET | Sì | Scaricare il rendering in formato WAV. |
-| `/api/renders/:id/score` | GET | Sì | Punteggio JSON originale. |
-| `/api/renders/:id/meta` | GET | Sì | Metadati del rendering. |
-| `/api/renders/:id/telemetry` | GET | Sì | Telemetria del rendering (picco, RTF, click). |
-| `/api/renders/:id/provenance` | GET | Sì | Provenienza (commit, hash, configurazione). |
+| `/api/health` | GET | No | Stato, versione e tempo di attività del server |
+| `/api/presets` | GET | No | Elenca i preset vocali con timbri e metadati |
+| `/api/phonemize` | POST | Sì | Converte il testo dei testi in eventi di fonemi |
+| `/api/render` | POST | Sì | Genera una partitura in formato WAV |
+| `/api/renders` | GET | Sì | Elenca tutti i rendering salvati |
+| `/api/renders/:id/audio.wav` | GET | Sì | Scarica il file WAV del rendering |
+| `/api/renders/:id/score` | GET | Sì | Partitura JSON originale |
+| `/api/renders/:id/meta` | GET | Sì | Metadati del rendering |
+| `/api/renders/:id/telemetry` | GET | Sì | Telemetria del rendering (picco, RTF, clic) |
+| `/api/renders/:id/provenance` | GET | Sì | Provenienza (commit, hash, configurazione) |
 
-L'autenticazione è facoltativa; è abilitata quando `AUTH_TOKEN` è impostato nell'ambiente. I token possono essere forniti tramite l'intestazione `Authorization: Bearer <token>` o il parametro di query `?token=<token>`.
+L'autenticazione è facoltativa: abilitata quando `AUTH_KEYS_FILE`, `AUTH_KEYS` o `AUTH_TOKEN` è impostato nell'ambiente. Le route REST HTTP accettano solo le intestazioni `Authorization: Bearer <token>` (i parametri di query `?token=` vengono rifiutati nelle route HTTP per evitare perdite di log). Gli aggiornamenti WebSocket (`/ws` e `/ws/jam`) accettano `Authorization: Bearer <token>` o `Sec-WebSocket-Protocol: vse.v1, vse.bearer.<base64url>` (con fallback `?token=` legacy a meno che non sia impostato `DISABLE_WS_QUERY_TOKEN=true`).
 
 ### WebSocket
 
-| Percorso | Scopo. |
+| Percorso | Scopo |
 |------|---------|
-| `/ws` | Modalità live — riproduzione di note a utente singolo con streaming audio. |
-| `/ws/jam` | Sessioni di jam — collaborazione multiutente con registrazione. |
+| `/ws` | Modalità live: riproduzione di note per singolo utente con streaming audio |
+| `/ws/jam` | Sessioni di jam: collaborazione multiutente con registrazione |
 
 ## Server MCP
 
-`vocal-synth-engine` include un server MCP (Model Context Protocol) in modo che gli agenti Claude e altri client MCP possano chiamare direttamente il motore; non è necessario alcun scaffolding HTTP. Avviare tramite l'entry point `vocal-synth-engine-mcp` (trasporto stdio).
+vocal-synth-engine include un server MCP (Model Context Protocol) in modo che gli agenti Claude e altri client MCP possano chiamare direttamente il motore, senza la necessità di infrastrutture HTTP. Avvio tramite l'eseguibile `vocal-synth-engine-mcp` (trasporto stdio).
 
-Strumenti esposti:
+Strumenti disponibili:
 
-| Strumento | Scopo. |
+| Strumento | Scopo |
 |------|---------|
-| `render_score` | Renderizzare un VocalScore tramite un preset → WAV in base64 + telemetria. |
-| `phonemize_text` | Testo dei testi → Eventi fonetici ARPAbet (allineati alle note se forniti `notes`). |
-| `list_presets` | Elencare gli ID dei preset disponibili (stessa struttura di GET /api/presets). |
-| `validate_score` | Analizzare e validare il JSON VocalScore senza renderizzare. |
-| `inspect_preset` | Manifesto del preset + armoniche/energia per timbro (come `vse-inspect --json`). |
+| `render_score` | Genera un VocalScore tramite un preset → base64 WAV + dati di telemetria |
+| `phonemize_text` | Testo dei brani → ARPAbet PhonemeEvents (allineato alle note se viene fornito `notes`) |
+| `list_presets` | Elenca gli ID dei preset disponibili (stesso formato di GET /api/presets) |
+| `validate_score` | Analizza e convalida VocalScore JSON senza generare l'output |
+| `inspect_preset` | Manifest del preset + armoniche/energia per ogni timbro (come `vse-inspect --json`) |
 
-Integrare in una configurazione Claude Desktop / Code:
+Integra nell'ambiente Claude Desktop / Code:
 
 ```json
 {
@@ -200,18 +211,18 @@ Integrare in una configurazione Claude Desktop / Code:
 
 ## Preset vocali
 
-15 preset inclusi con supporto multi-timbro:
+15 preset inclusi con supporto multi-timbrico:
 
 | Preset | Voce | Timbri |
 |--------|-------|---------|
-| `default-voice` | Femminile di base | Timbro predefinito |
+| `default-voice` | Voce femminile di base | Timbro predefinito |
 | `bright-lab` | Laboratorio/sperimentale | Formante brillante |
-| `kokoro-af-*` | Aoede, Heart, Jessica, Sky | Multipli per voce |
-| `kokoro-am-*` | Eric, Fenrir, Liam, Onyx | Multipli per voce |
-| `kokoro-bf-*` | Alice, Emma, Isabella | Multipli per voce |
-| `kokoro-bm-*` | George, Lewis | Multipli per voce |
+| `kokoro-af-*` | Aoede, Heart, Jessica, Sky | Più timbri per voce |
+| `kokoro-am-*` | Eric, Fenrir, Liam, Onyx | Più timbri per voce |
+| `kokoro-bf-*` | Alice, Emma, Isabella | Più timbri per voce |
+| `kokoro-bm-*` | George, Lewis | Più timbri per voce |
 
-Ogni preset include asset binari `.f32` (magnitudini armoniche, inviluppo spettrale, rumore di fondo) e un manifest JSON che descrive l'intervallo di pitch, la risonanza e i valori predefiniti del vibrato.
+Ogni preset include risorse binarie `.f32` (magnitudini armoniche, inviluppo spettrale, livello di rumore) e un manifest JSON che descrive l'intervallo di intonazione, la risonanza e i valori predefiniti del vibrato.
 
 ## Script
 
@@ -224,50 +235,36 @@ npm run inspect      # CLI preset inspector
 
 ## Test
 
-La superficie di test principale è vitest:
+Verifiche automatizzate eseguite tramite Vitest (25 suite, oltre 295 test che coprono la matematica DSP, la G2P fonemizzazione, la sintesi di consonanti/vocali/rumore di coda, il fuzzing delle proprietà `fast-check`, il fuzzing dello schema Zod WebSocket, tutti e 5 gli strumenti MCP, le route REST RBAC/OpenAPI/budget/coda/arresto e le sessioni multiutente `/ws` + `/ws/jam`) più test di base del browser tramite Playwright:
 
 ```bash
-npm test                # Run all unit + integration tests once
-npm run test:watch      # Watch mode
-npm run test:coverage   # Coverage report
+npm test                # Run all Vitest unit, fuzz, MCP, REST, and WS integration suites
+npm run test:coverage   # V8 coverage check (enforces >= 80% statement & >= 82% line thresholds)
+npm run test:cockpit    # Playwright Chromium smoke tests for the Cockpit SPA
+npm run bench           # Synthesis performance benchmarks (2x regression gate in CI)
+bash scripts/verify.sh  # Single-command pre-release verification gate (test + bench + build + pack)
 ```
-
-Script di regressione aggiuntivi nella directory `scripts/` (richiedono un server di sviluppo in esecuzione per i test di jam; gli altri sono autonomi):
-
-```bash
-npx tsx scripts/test-jam-session.ts        # Jam session lifecycle
-npx tsx scripts/test-jam-recording.ts      # Recording & export
-npx tsx scripts/test-jam-collaboration.ts  # Collaboration & score input
-npx tsx scripts/test-score-render.ts       # Score rendering pipeline
-npx tsx scripts/test-consonants.ts         # Consonant phonemes
-npx tsx scripts/test-g2p.ts                # Grapheme-to-phoneme
-npx tsx scripts/test-lyrics-golden.ts      # Lyrics golden tests
-npx tsx scripts/test-multi-timbre.ts       # Multi-timbre rendering
-npx tsx scripts/test-noise-tail.ts         # Tail silence/noise
-```
-
-Questi elementi saranno spostati nella directory `tests/integration/` all'interno di vitest in una versione futura, in modo da essere automaticamente inclusi nella copertura dei test tramite `npm test`.
 
 ## Sicurezza e ambito dei dati
 
 | Aspetto | Dettaglio |
 |--------|--------|
-| **Data touched** | Sintesi audio (in memoria), connessioni WebSocket (localhost), output di file WAV, dati della partitura, preset vocali. |
-| **Data NOT touched** | Nessuna telemetria, nessuna analisi, nessuna sincronizzazione cloud, nessuna credenziale memorizzata. |
-| **Permissions** | Rete: server WebSocket su localhost. Disco: output di file WAV in percorsi specificati dall'utente. |
-| **Network** | Solo server WebSocket su localhost: nessuna connessione in uscita. |
-| **Telemetry** | Nessun dato raccolto o trasmesso. |
+| **Data touched** | Sintesi audio (in memoria), connessioni WebSocket (localhost), output di file WAV, dati musicali, preset vocali |
+| **Data NOT touched** | Nessuna telemetria, nessuna analisi, nessuna sincronizzazione cloud, nessuna credenziale memorizzata |
+| **Permissions** | Rete: server WebSocket su localhost. Disco: output di file WAV in percorsi specificati dall'utente |
+| **Network** | Solo server WebSocket su localhost, nessuna connessione in uscita |
+| **Telemetry** | Nessun dato raccolto o inviato |
 
-Consultare il file [SECURITY.md](SECURITY.md) per la segnalazione di vulnerabilità.
+Per la segnalazione di vulnerabilità, vedere [SECURITY.md](SECURITY.md).
 
-## Scheda di valutazione
+## Valutazione
 
 | Categoria | Punteggio |
 |----------|-------|
 | A. Sicurezza | 10 |
 | B. Gestione degli errori | 10 |
-| C. Documentazione per gli operatori | 10 |
-| D. Igiene del rilascio | 10 |
+| C. Documentazione per l'utente | 10 |
+| D. Qualità del codice | 10 |
 | E. Identità (soft) | 10 |
 | **Overall** | **50/50** |
 
@@ -275,4 +272,4 @@ Consultare il file [SECURITY.md](SECURITY.md) per la segnalazione di vulnerabili
 
 ## Licenza
 
-MIT. Consultare il file [LICENSE](LICENSE).
+MIT. Vedere [LICENSE](LICENSE).

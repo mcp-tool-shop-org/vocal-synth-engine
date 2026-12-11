@@ -3,7 +3,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { resolve } from 'node:path';
 import { createApp } from './app.js';
 import { createServer as createViteServer } from 'vite';
-import { requireWsAuth } from './middleware/auth.js';
+import { requireWsAuth, extractWsToken, handleWsProtocols } from './middleware/auth.js';
 import { getPresetDirInfo } from './services/renderScoreToWav.js';
 import { LiveSession } from './services/LiveSession.js';
 import { JamSessionManager } from './services/JamSessionManager.js';
@@ -41,7 +41,7 @@ async function startDevServer() {
 
   // ── WebSocket: Live Mode ───────────────────────────────────
   const MAX_CONCURRENT_SESSIONS = Number(process.env.MAX_LIVE_SESSIONS) || 4;
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({ noServer: true, handleProtocols: handleWsProtocols });
   const activeSessions = new Map<WebSocket, LiveSession>();
 
   // SB-004: heartbeat ping/pong so dead clients are reaped, not leaked.
@@ -49,7 +49,7 @@ async function startDevServer() {
 
   wss.on('connection', (ws, req) => {
     const url = new URL(req.url || '/', `http://${req.headers.host}`);
-    const token = url.searchParams.get('token') ?? undefined;
+    const token = extractWsToken(req, url);
     if (!requireWsAuth(token)) {
       ws.close(4001, 'Unauthorized');
       return;
@@ -111,14 +111,14 @@ async function startDevServer() {
 
   // ── WebSocket: Jam Mode ──────────────────────────────────────
   const jamManager = new JamSessionManager();
-  const wssJam = new WebSocketServer({ noServer: true });
+  const wssJam = new WebSocketServer({ noServer: true, handleProtocols: handleWsProtocols });
 
   // SB-004: same heartbeat policy for jam sessions.
   attachHeartbeat(wssJam, 'jam');
 
   wssJam.on('connection', (ws, req) => {
     const url = new URL(req.url || '/', `http://${req.headers.host}`);
-    const token = url.searchParams.get('token') ?? undefined;
+    const token = extractWsToken(req, url);
     if (!requireWsAuth(token)) {
       ws.close(4001, 'Unauthorized');
       return;

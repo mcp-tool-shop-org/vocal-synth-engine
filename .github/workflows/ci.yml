@@ -80,7 +80,13 @@ jobs:
         # Windows runner); push/pull_request keep both OSes so the required PR
         # checks still cover Windows.
         os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
-        node-version: [20, 22]
+        node-version: [20, 22, 26]
+        exclude:
+          # Keep Windows runner cost constant at 2 cells (Node 20 & 22 required
+          # checks) while Ubuntu tests 20, 22, and 26 (matching the Linux
+          # Dockerfile node:26-slim runtime).
+          - os: windows-latest
+            node-version: 26
     env:
       NO_COLOR: '1'
       FORCE_COLOR: '0'
@@ -149,12 +155,14 @@ jobs:
       - name: Build
         run: npm run build:server
 
-      - name: Security audit
-        # Fail on high/critical only — moderate/low don't block release.
-        # Threshold documented in SECURITY.md. Linux-only (npm audit
-        # network calls don't differ by OS; one run saves CI minutes).
-        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 20
-        run: npm audit --audit-level=high --omit=dev
+      - name: Security audit (root dev+prod, cockpit, site)
+        # Fail on high/critical across root (including devDependencies so
+        # Windows/CI tooling like cross-spawn is audited), apps/cockpit, and site.
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
+        run: |
+          npm audit --audit-level=high
+          npm --prefix apps/cockpit audit --audit-level=high
+          npm --prefix site audit --audit-level=high --omit=dev
 
   codecov:
     # Uploads what the test job saved, from a job of its own, so the OIDC

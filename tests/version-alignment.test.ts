@@ -53,4 +53,12 @@ describe('version alignment', () => {
     expect(typeof root.phonemizeLyrics).toBe('function');
     expect(Array.isArray(root.SUPPORTED_LYRICS_LANGUAGES)).toBe(true);
   });
+
+  it('README.md reflects published npm status and exposes a #testing section (never unpublished pre-release text)', () => {
+    const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf-8');
+    expect(readme).not.toMatch(/not yet published to npm/i);
+    expect(readme).not.toMatch(/status-pre--release/i);
+    expect(readme).toContain('npm install @mcptoolshop/vocal-synth-engine');
+    expect(readme).toMatch(/^##\s+Testing\b/m);
+  });
 });

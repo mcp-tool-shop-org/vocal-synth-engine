@@ -55,11 +55,15 @@ export default defineConfig({
       // below the new measured floor. The threshold's job is to be just
       // below current — close enough that any meaningful test deletion
       // trips it, never far enough behind to be a paperwork lie.
+      // v1.1.6 ratchet: migrated all 9 domain/jam regression scripts into
+      // Vitest + added MCP/routes/RBAC/queue/shutdown suites (measured ~84.8%
+      // stmts / 86.6% lines / 86.2% funcs / 71.8% branches). Enforces >= 80%
+      // statement coverage for OpenSSF Best Practices Silver (#17836).
       thresholds: {
-        lines: 30,
-        functions: 25,
-        branches: 25,
-        statements: 30,
+        lines: 82,
+        functions: 82,
+        branches: 68,
+        statements: 80,
       },
     },
   },

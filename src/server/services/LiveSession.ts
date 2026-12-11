@@ -81,7 +81,6 @@ export class LiveSession {
   // Recording state
   private recording: boolean = false;
   private recordBuffer: Float32Array[] = [];
-  private recordStartSample: number = 0;
   private eventLog: Array<{ t: number; type: string; [k: string]: any }> = [];
 
   // Rate limiter (sliding window)
@@ -226,7 +225,7 @@ export class LiveSession {
 
   // ── Transport ────────────────────────────────────────────────
 
-  private handleTransport(command: string, bpm?: number) {
+  private handleTransport(command: string, _bpm?: number) {
     if (!this.engine) {
       this.sendError('NOT_INITIALIZED', 'Send hello first');
       return;
@@ -383,7 +382,6 @@ export class LiveSession {
     this.recording = true;
     this.recordBuffer = [];
     this.eventLog = [];
-    this.recordStartSample = 0; // will be set on first render
     this.send({
       type: 'record_status',
       recording: true,
