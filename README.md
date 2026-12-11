@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="README.ja.md">日本語</a> | <a href="README.zh.md">中文</a> | <a href="README.es.md">Español</a> | <a href="README.fr.md">Français</a> | <a href="README.hi.md">हिन्दी</a> | <a href="README.it.md">Italiano</a> | <a href="README.pt-BR.md">Português (BR)</a>
+  <a href="README.md">English</a> | <a href="README.ja.md">日本語</a> | <a href="README.zh.md">中文</a> | <a href="README.es.md">Español</a> | <a href="README.fr.md">Français</a> | <a href="README.hi.md">हिन्दी</a> | <a href="README.it.md">Italiano</a> | <a href="README.pt-BR.md">Português (BR)</a>
 </p>
 
 <p align="center">
@@ -8,9 +8,10 @@
 
 <p align="center">
   <a href="https://github.com/mcp-tool-shop-org/vocal-synth-engine/actions/workflows/ci.yml"><img src="https://github.com/mcp-tool-shop-org/vocal-synth-engine/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://codecov.io/gh/mcp-tool-shop-org/vocal-synth-engine"><img src="https://codecov.io/gh/mcp-tool-shop-org/vocal-synth-engine/graph/badge.svg" alt="Coverage"></a>
+  <a href="https://www.npmjs.com/package/@mcptoolshop/vocal-synth-engine"><img src="https://img.shields.io/npm/v/@mcptoolshop/vocal-synth-engine" alt="npm"></a>
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT">
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node >=20">
-  <img src="https://img.shields.io/badge/status-pre--release-orange" alt="Status: pre-release">
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/vocal-synth-engine"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/vocal-synth-engine/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://www.bestpractices.dev/en/projects/17836"><img src="https://www.bestpractices.dev/projects/17836/badge" alt="OpenSSF Best Practices"></a>
 </p>
@@ -20,8 +21,6 @@
 <p align="center"><strong>Deterministic vocal instrument engine — additive synthesis, voice presets, real-time WebSocket streaming, multi-user jam sessions, cockpit UI</strong></p>
 
 A deterministic vocal instrument engine built in TypeScript. Renders singing voices from score data using additive synthesis, voice presets, and real-time WebSocket streaming. Play live via keyboard/MIDI, collaborate in multi-user jam sessions, or render scores to WAV.
-
-> **Status:** v1.0.3 source — not yet published to npm. Install from source until v1.0.4 publishes (see [Install](#install)).
 
 ## What It Does
 
@@ -67,26 +66,34 @@ A deterministic vocal instrument engine built in TypeScript. Renders singing voi
 | `src/preset/` | VoicePreset schema, loader, and resolver |
 | `src/server/` | Express + WebSocket API server, jam session manager |
 | `src/types/` | Shared types — scores, jam protocol, presets |
-| `src/cli/` | User-facing CLI tools (analyze, build-preset, compare, inspect, play-score, resynth, gen-vowel-wav, realtime-demo) |
-| `scripts/` | Build/test regression scripts (not shipped, not part of `npm test`) |
+| `src/cli/` | User-facing CLI tools (analyze, build-preset, compare, inspect, play-score, resynth, gen-vowel-wav, phonemize, score-from-midi) |
+| `tests/` | Vitest unit, property-fuzz, MCP, REST, and WebSocket integration suites |
 | `apps/cockpit/` | Browser cockpit UI (Vite + vanilla TS) |
 | `presets/` | 15 bundled voice presets with binary timbre data |
 
 ## Install
 
-The package `@mcptoolshop/vocal-synth-engine` is not yet published to npm. Until v1.0.4 ships, install from source:
+Install from npm (published with Sigstore provenance attestations):
+
+```bash
+npm install @mcptoolshop/vocal-synth-engine
+```
+
+Or run the stdio MCP server directly with zero global install:
+
+```bash
+npx -y -p @mcptoolshop/vocal-synth-engine vocal-synth-engine-mcp
+```
+
+Public subpath exports include `@mcptoolshop/vocal-synth-engine` (root), `/engine/live`, `/engine/streaming`, `/engine/renderer`, `/engine/curves`, `/engine/consonantProfiles`, `/preset/loader`, `/preset/schema`, `/phonemize`, `/types/score`, `/types/scoreSchema`, and `/server`.
+
+To work from a local source checkout:
 
 ```bash
 git clone https://github.com/mcp-tool-shop-org/vocal-synth-engine.git
 cd vocal-synth-engine
 npm ci
 npm run build
-```
-
-To pin a specific commit in a downstream project:
-
-```bash
-npm install github:mcp-tool-shop-org/vocal-synth-engine#<commit-sha>
 ```
 
 ## Quick Start
@@ -166,7 +173,7 @@ Client: track_set_score → Server: score_status
 | `/api/renders/:id/telemetry` | GET | Yes | Render telemetry (peak, RTF, clicks) |
 | `/api/renders/:id/provenance` | GET | Yes | Provenance (commit, hashes, config) |
 
-Auth is optional — enabled when `AUTH_TOKEN` is set in the environment. Tokens can be supplied via `Authorization: Bearer <token>` header or `?token=<token>` query parameter.
+Auth is optional — enabled when `AUTH_KEYS_FILE`, `AUTH_KEYS`, or `AUTH_TOKEN` is set in the environment. HTTP REST routes accept `Authorization: Bearer <token>` headers only (`?token=` query parameters are rejected on HTTP routes to prevent log leakage). WebSocket upgrades (`/ws` and `/ws/jam`) accept `Authorization: Bearer <token>` or `Sec-WebSocket-Protocol: vse.v1, vse.bearer.<base64url>` (with legacy `?token=` fallback unless `DISABLE_WS_QUERY_TOKEN=true`).
 
 ### WebSocket
 
@@ -226,33 +233,17 @@ npm start            # Production server
 npm run inspect      # CLI preset inspector
 ```
 
-## Tests
+## Testing
 
-The primary test surface is vitest:
-
-```bash
-npm test                # Run all unit + integration tests once
-npm run test:watch      # Watch mode
-npm run test:coverage   # Coverage report
-```
-
-Additional regression scripts under `scripts/` (require a running dev server
-for the jam tests; the others are standalone):
+Automated verification runs through Vitest (25 suites, 295+ tests covering DSP math, G2P phonemization, consonant/vowel/noise-tail synthesis, `fast-check` property fuzzing, WebSocket Zod schema fuzzing, all 5 MCP tools, REST RBAC/OpenAPI/budget/queue/shutdown routes, and multi-user `/ws` + `/ws/jam` sessions) plus Playwright browser smoke tests:
 
 ```bash
-npx tsx scripts/test-jam-session.ts        # Jam session lifecycle
-npx tsx scripts/test-jam-recording.ts      # Recording & export
-npx tsx scripts/test-jam-collaboration.ts  # Collaboration & score input
-npx tsx scripts/test-score-render.ts       # Score rendering pipeline
-npx tsx scripts/test-consonants.ts         # Consonant phonemes
-npx tsx scripts/test-g2p.ts                # Grapheme-to-phoneme
-npx tsx scripts/test-lyrics-golden.ts      # Lyrics golden tests
-npx tsx scripts/test-multi-timbre.ts       # Multi-timbre rendering
-npx tsx scripts/test-noise-tail.ts         # Tail silence/noise
+npm test                # Run all Vitest unit, fuzz, MCP, REST, and WS integration suites
+npm run test:coverage   # V8 coverage check (enforces >= 80% statement & >= 82% line thresholds)
+npm run test:cockpit    # Playwright Chromium smoke tests for the Cockpit SPA
+npm run bench           # Synthesis performance benchmarks (2x regression gate in CI)
+bash scripts/verify.sh  # Single-command pre-release verification gate (test + bench + build + pack)
 ```
-
-These are slated to migrate to `tests/integration/` under vitest in a future
-wave so they pick up `npm test` coverage automatically.
 
 ## Security & Data Scope
 

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { join, dirname, resolve, sep, isAbsolute } from 'node:path';
+import { dirname, resolve, sep, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 import { VoicePresetSchema, LoadedVoicePreset, LoadedTimbre } from './schema.js';
 

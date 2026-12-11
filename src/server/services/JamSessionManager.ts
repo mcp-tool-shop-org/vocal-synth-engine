@@ -22,7 +22,6 @@ import {
   type TrackNoteOffMessage,
   type JamTransportSetMessage,
   type JamTransportSeekMessage,
-  type TrackSetScoreMessage,
   type ParticipantRole,
 } from '../../types/jam.js';
 

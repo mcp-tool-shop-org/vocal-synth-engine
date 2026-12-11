@@ -4,7 +4,7 @@
 
 **Tags:** `[all]` every repo · `[npm]` `[pypi]` `[vsix]` `[desktop]` `[container]` published artifacts · `[mcp]` MCP servers · `[cli]` CLI tools
 
-**Last reviewed:** 2026-05-16 (Phase 10 — post-dogfood-swarm full-treatment release-prep).
+**Last reviewed:** 2026-12-11 (v1.1.6 audit remediation & OpenSSF #17836 Silver pass).
 
 ---
 

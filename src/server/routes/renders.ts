@@ -266,7 +266,13 @@ rendersRouter.post("/promote-last", validateBody(promoteLastSchema), (req, res) 
     }
 
     fs.mkdirSync(newDir, { recursive: false });
-    fs.cpSync(lastDir, newDir, { recursive: true, force: false, errorOnExist: true });
+    for (const entry of fs.readdirSync(lastDir)) {
+      fs.cpSync(path.join(lastDir, entry), path.join(newDir, entry), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      });
+    }
 
     const metaPath = path.join(newDir, "meta.json");
     const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));

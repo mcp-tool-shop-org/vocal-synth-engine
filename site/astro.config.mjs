@@ -9,6 +9,16 @@ export default defineConfig({
     starlight({
       title: 'Vocal Synth Engine',
       description: 'Vocal Synth Engine handbook',
+      head: [
+        {
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content:
+              "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'self';",
+          },
+        },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mcp-tool-shop-org/vocal-synth-engine' }],
       sidebar: [{ label: 'Handbook', items: [{ autogenerate: { directory: 'handbook' } }] }],
       customCss: ['./src/styles/starlight-custom.css'],

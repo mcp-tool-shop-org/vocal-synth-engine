@@ -1,4 +1,4 @@
-import express, { type Router } from 'express';
+import express from 'express';
 import cors from 'cors';
 import { healthRouter } from './routes/health.js';
 import { renderRouter } from './routes/render.js';

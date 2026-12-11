@@ -19,7 +19,7 @@ import type {
   JamServerMessage, ParticipantRole,
   QuantizeGrid, EventTapeEntry, EventTape,
 } from '../../types/jam.js';
-import type { VocalScore, VocalNote } from '../../types/score.js';
+import type { VocalScore } from '../../types/score.js';
 
 const AUDIO_HEADER_SIZE = 16;
 const MAX_SEND_QUEUE_BYTES = 4 * 1024 * 1024;

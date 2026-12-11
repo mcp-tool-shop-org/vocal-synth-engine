@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-11
+
+### Fixed
+- **OpenAPI 3.1 route under Zod v4 (`GET /api/v1/openapi.json`):** Replace import-order-fragile `.openapi()` prototype calls with Zod v4's native `z.toJSONSchema()`, fixing a `500 OPENAPI_BUILD_FAILED` regression when generating the public OpenAPI document.
+- **Render promotion (`POST /api/v1/renders/promote-last`):** Copy `last` directory entries individually after atomic `mkdirSync(newDir, { recursive: false })` instead of calling `fs.cpSync(lastDir, newDir, { errorOnExist: true })` against the pre-created directory (`ERR_FS_CP_EEXIST` 500 on Node 22+/26).
+- **Graceful shutdown WebSocket drain (`src/server/util/gracefulShutdown.ts`):** Stop awaiting `httpServer.close()` before closing upgraded WebSocket connections so open `/ws` or `/ws/jam` clients receive `1001` close frames immediately instead of hitting the 30s shutdown deadline.
+- **Documentation & 8-language README sync:** Replace stale pre-v1.1.0 *"not yet published to npm"* banners across `README.md` and all 7 localized `README.*.md` files (`es`, `fr`, `hi`, `it`, `ja`, `pt-BR`, `zh`) with live `@mcptoolshop/vocal-synth-engine` npm installation instructions, subpath export docs, and a `#testing` section, guarded by `tests/version-alignment.test.ts`.
+
+### Changed & Hardened
+- **Vitest migration & >= 80% coverage gate:** Migrated all 9 standalone domain/jam regression scripts (`scripts/test-*.ts`) into in-process Vitest suites alongside new MCP, REST RBAC, render-queue, budget, heartbeat, and shutdown tests (25 suites, 296 tests; statement coverage **39.1% → 84.8%**, line coverage **39.6% → 86.6%**, function coverage **33.5% → 86.2%**, branch coverage **32.5% → 71.8%**), ratcheting `vitest.config.ts` thresholds to `80%` statements / `82%` lines / `82%` functions / `68%` branches.
+- **WebSocket bearer token transport & CSP:** Added `Authorization: Bearer` and `Sec-WebSocket-Protocol` (`vse.v1, vse.bearer.<base64url>`) support for `/ws` and `/ws/jam` upgrades (with Cockpit SPA switched off `?token=` URLs and `DISABLE_WS_QUERY_TOKEN=true` opt-out for legacy query tokens), plus `Content-Security-Policy` headers on `apps/cockpit/index.html` and `site/astro.config.mjs`.
+- **Strict compiler warnings, Node 26 CI parity & full-tree audits:** Enabled `noUnusedLocals` and `noUnusedParameters` in `tsconfig.json`, added Node `26` (matching `Dockerfile` `node:26-slim`) to `.github/workflows/ci.yml` across Linux and Windows, and expanded CI `npm audit --audit-level=high` to cover root devDependencies, `apps/cockpit`, and `site`.
+
 ## [1.1.5] - 2026-12-11
 
 ### Added

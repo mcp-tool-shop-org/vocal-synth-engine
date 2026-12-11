@@ -1,6 +1,6 @@
   // FS-009: authenticated fetch helpers + FCD-001: waveform rendering.
 // Both modules are local to apps/cockpit/src/ and ship through the Vite bundle.
-import { authFetch, audioBlobUrl, wsTokenSuffix, hasToken, getToken, setToken, clearToken, setOn401 } from './auth.js';
+import { authFetch, audioBlobUrl, wsAuthProtocols, hasToken, getToken, setToken, clearToken, setOn401 } from './auth.js';
 import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveScope } from './waveform.js';
 
   const DAEMON_URL = '';
@@ -1994,11 +1994,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
       }
     };
 
-    // WebSocket — the standard browser WebSocket constructor cannot set
-    // custom headers, so the server (index.prod.ts:64) reads the token from
-    // ?token=… for /ws + /ws/jam.  HTTP routes still require Bearer (S-004).
+    // WebSocket — pass bearer credentials via Sec-WebSocket-Protocol
+    // (`vse.v1`, `vse.bearer.<base64url>`) so tokens never appear in URL query strings.
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    liveWs = new WebSocket(`${proto}//${location.host}/ws${wsTokenSuffix()}`);
+    liveWs = new WebSocket(`${proto}//${location.host}/ws`, wsAuthProtocols());
     liveWs.binaryType = 'arraybuffer';
 
     liveWs.addEventListener('open', () => {
