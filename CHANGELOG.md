@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-11
+
+### Added
+- Expose `./phonemize` subpath export (`@mcptoolshop/vocal-synth-engine/phonemize`) and root phonemization re-exports (`phonemizeLyrics`, `textToPhonemes`, `syllabify`, `formatSyllables`, `SUPPORTED_LYRICS_LANGUAGES`) so downstream consumers like `@mcptoolshop/ai-jam-sessions` can resolve G2P cleanly from the published npm package without deep source paths.
+
 ## [1.1.4] - 2026-12-08
 
 ### Security & CI

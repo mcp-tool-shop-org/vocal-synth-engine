@@ -41,4 +41,16 @@ describe('version alignment', () => {
   it('package name uses @mcptoolshop scope', () => {
     expect(pkg.name).toMatch(/^@mcptoolshop\//);
   });
+
+  it('exposes ./phonemize subpath export and re-exports G2P helpers from root index', async () => {
+    expect(pkg.exports['./phonemize']).toEqual({
+      import: './dist/phonemize/index.js',
+      types: './dist/phonemize/index.d.ts',
+    });
+    const root = await import('../src/index.js');
+    expect(typeof root.textToPhonemes).toBe('function');
+    expect(typeof root.syllabify).toBe('function');
+    expect(typeof root.phonemizeLyrics).toBe('function');
+    expect(Array.isArray(root.SUPPORTED_LYRICS_LANGUAGES)).toBe(true);
+  });
 });

@@ -89,3 +89,29 @@ export type {
   TimbreId,
 } from './types/score.js';
 export type { VocalScoreParsed } from './types/scoreSchema.js';
+
+// ── Phonemize / G2P + syllabification ───────────────────────────
+export {
+  phonemizeLyrics,
+  tokenizeLyrics,
+  lookupWord,
+  fallbackG2P,
+  textToPhonemes,
+  syllabify,
+  formatSyllables,
+  stripStress,
+  parsePhoneme,
+  parsePronunciation,
+  getTimbreHint,
+  getVowelBlendWeights,
+  VOWEL_TO_TIMBRE,
+  VOWEL_BLEND_WEIGHTS,
+  SUPPORTED_LYRICS_LANGUAGES,
+} from './phonemize/index.js';
+export type {
+  PhonemizeResult,
+  ParsedPhoneme,
+  TimbreBlendWeights,
+  Syllable,
+  WordPhonemes,
+} from './phonemize/index.js';

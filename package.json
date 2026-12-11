@@ -1,6 +1,6 @@
 {
   "name": "@mcptoolshop/vocal-synth-engine",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "type": "module",
   "description": "Deterministic vocal instrument engine — additive synthesis with formant control",
   "main": "dist/index.js",
@@ -61,6 +61,10 @@
     "./types/scoreSchema": {
       "import": "./dist/types/scoreSchema.js",
       "types": "./dist/types/scoreSchema.d.ts"
+    },
+    "./phonemize": {
+      "import": "./dist/phonemize/index.js",
+      "types": "./dist/phonemize/index.d.ts"
     },
     "./package.json": "./package.json"
   },
