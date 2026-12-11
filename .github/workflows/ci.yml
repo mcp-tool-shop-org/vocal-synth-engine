@@ -82,10 +82,11 @@ jobs:
         os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
         node-version: [20, 22, 26]
         exclude:
-          # Keep Windows runner cost constant at 2 cells (Node 22 & 26 LTS,
-          # matching Dockerfile node:26-slim) while Ubuntu covers 20, 22, and 26.
+          # Keep Windows runner cost constant at 2 cells (Node 20 & 22 required
+          # checks) while Ubuntu tests 20, 22, and 26 (matching the Linux
+          # Dockerfile node:26-slim runtime).
           - os: windows-latest
-            node-version: 20
+            node-version: 26
     env:
       NO_COLOR: '1'
       FORCE_COLOR: '0'
