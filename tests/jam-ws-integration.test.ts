@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import http from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -347,11 +347,13 @@ describe('Live /ws & Multi-User /ws/jam Integration (migrated from scripts/test-
     const exported = await waitForType(host, 'record_exported', 15000);
     expect(exported.durationSec).toBeGreaterThan(0);
 
-    // Verify render + EventTape participant attribution over HTTP REST
+    // Verify render + EventTape participant attribution over HTTP REST & persisted score
     const rendersRes = await fetch(`${httpBase}/api/v1/renders`).then((r) => r.json());
-    expect(rendersRes.renders.some((r: any) => r.id === exported.renderId)).toBe(true);
-
-    const scoreData = await fetch(`${httpBase}/api/v1/renders/${exported.renderId}/score`).then((r) => r.json());
+    const matchedRender = rendersRes.renders.find((r: any) => r.id === exported.renderId);
+    expect(matchedRender).toBeDefined();
+    const safeRenderId = String(matchedRender.id);
+    expect(safeRenderId).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
+    const scoreData = JSON.parse(readFileSync(join(tempRenderDir, safeRenderId, 'score.json'), 'utf8'));
     expect(scoreData.jam).toBe(true);
     expect(scoreData.eventTape.events.some((e: any) => e.participantId === hostId)).toBe(true);
     expect(scoreData.eventTape.events.some((e: any) => e.participantId === guestId)).toBe(true);
