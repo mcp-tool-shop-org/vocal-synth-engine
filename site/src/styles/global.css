@@ -1,3 +1,28 @@
 @import "tailwindcss";
 @import "@mcptoolshop/site-theme/styles/theme.css";
 @source "../../node_modules/@mcptoolshop/site-theme";
+
+/* Vocal Synth — Slate Dark + Acoustic Emerald Design System tokens (aligned with Stitch DESIGN.md) */
+@theme {
+  --color-surface: #0f1215;
+  --color-surface-raised: #161a1e;
+  --color-surface-strong: #1e2328;
+
+  --color-edge: #2d333b;
+  --color-edge-subtle: #20252b;
+  --color-edge-interactive: #636b78;
+
+  --color-heading: #eff1f4;
+  --color-body: #dfe2e7;
+  --color-muted: #a8abb0;
+  --color-dim: #92969e;
+
+  --color-accent: #34d399;
+  --color-action: #34d399;
+  --color-action-text: #052e16;
+  --color-action-hover: #6ee7b7;
+}
+
+[hidden] {
+  display: none !important;
+}

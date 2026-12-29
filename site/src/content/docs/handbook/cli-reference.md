@@ -123,7 +123,7 @@ npm run inspect -- presets/default-voice/voicepreset.json
 npx tsx src/cli/play-score.ts <preset.json> <score.json> <out.wav> [--json]
 ```
 
-The canonical "offline render" tool. Loads a preset + a VocalScore (see [Score Format](/handbook/score-format/)) and writes a WAV. Deterministic given the same inputs + seed.
+The canonical "offline render" tool. Loads a preset + a VocalScore (see [Score Format](/vocal-synth-engine/handbook/score-format/)) and writes a WAV. Deterministic given the same inputs + seed.
 
 **Example**
 

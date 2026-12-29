@@ -1,0 +1,1894 @@
+---
+import {
+  VOWEL_LANDMARKS,
+  QUICK_VOWEL_IDS,
+  VOICE_PRESETS,
+  KEYBOARD_NOTES,
+  baseFormantsToPadNorm,
+  getPresetById,
+  getVowelById,
+  resolveFormantProfile,
+  hzToNoteInfo,
+  buildScoreEventJson,
+} from '../lib/formant-synth-core.mjs';
+
+const defaultPreset = getPresetById('default-voice');
+const defaultVowel = getVowelById('AA');
+const initialProfile = resolveFormantProfile(defaultVowel.f1, defaultVowel.f2, defaultPreset);
+const initialNorm = baseFormantsToPadNorm(defaultVowel.f1, defaultVowel.f2);
+const initialNote = hzToNoteInfo(defaultPreset.defaultHz);
+const initialJson = buildScoreEventJson({
+  presetId: defaultPreset.id,
+  f0: defaultPreset.defaultHz,
+  weights: initialProfile.weights,
+  breathiness: defaultPreset.defaultBreath,
+  vibRate: defaultPreset.defaultVibRate,
+  vibDepth: defaultPreset.defaultVibDepth,
+});
+
+const triEE = baseFormantsToPadNorm(getVowelById('IY').f1, getVowelById('IY').f2);
+const triAH = baseFormantsToPadNorm(getVowelById('AA').f1, getVowelById('AA').f2);
+const triOO = baseFormantsToPadNorm(getVowelById('UW').f1, getVowelById('UW').f2);
+const triPoints = `${(triEE.normX * 100).toFixed(1)},${(triEE.normY * 100).toFixed(1)} ${(triAH.normX * 100).toFixed(1)},${(triAH.normY * 100).toFixed(1)} ${(triOO.normX * 100).toFixed(1)},${(triOO.normY * 100).toFixed(1)}`;
+
+const whiteKeys = KEYBOARD_NOTES.filter((n) => !n.sharp);
+const blackKeyPositions: Record<string, number> = {
+  'C#3': 9.2,
+  'D#3': 21.7,
+  'F#3': 46.7,
+  'G#3': 59.2,
+  'A#3': 71.7,
+};
+const blackKeys = KEYBOARD_NOTES.filter((n) => n.sharp);
+const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
+---
+
+<section id="vowel-instrument" class="vs-section" aria-labelledby="vs-heading">
+  <div class="vs-shell">
+    <!-- Studio Rack Header -->
+    <div class="vs-header">
+      <div class="vs-title-group">
+        <span class="vs-eyebrow">WebAudio Lab</span>
+        <div>
+          <h2 id="vs-heading" class="vs-heading">Real-Time WebAudio Formant Vowel Instrument</h2>
+          <p class="vs-sub">Additive harmonic synthesis using <code>vocal-synth-engine</code>'s Lorentzian F1&ndash;F4 resonance model &amp; AH/EE/OO timbre space.</p>
+        </div>
+      </div>
+
+      <div class="vs-transport">
+        <div id="vs-audio-pill" class="vs-status-pill" data-state="idle" role="status" aria-live="polite">
+          <span class="vs-status-dot" aria-hidden="true"></span>
+          <span id="vs-audio-text">Idle &middot; Click Play</span>
+        </div>
+
+        <button type="button" id="vs-play-btn" class="vs-play-btn" aria-pressed="false">
+          <span id="vs-play-label">Play / Hold</span>
+        </button>
+
+        <div class="vs-vol-wrap">
+          <label for="vs-vol-slider" class="sr-only">Master output volume</label>
+          <input
+            id="vs-vol-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="65"
+            class="vs-vol-slider"
+            title="Master volume"
+          />
+          <button type="button" id="vs-mute-btn" class="vs-mute-btn" aria-pressed="false" aria-label="Mute audio">
+            Mute
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Autoplay blocked banner (shown only if AudioContext.resume fails) -->
+    <div id="vs-audio-alert" class="vs-alert" role="alert" hidden>
+      Browser blocked audio playback. Click <strong>Play / Hold</strong> or interact with the vowel pad to unlock WebAudio.
+    </div>
+
+    <!-- Voice Character Presets Strip -->
+    <div class="vs-preset-bar">
+      <span class="vs-kicker">Voice Character Preset</span>
+      <div id="vs-preset-group" class="vs-preset-chips" role="group" aria-label="Voice Character Presets">
+        {VOICE_PRESETS.map((preset, idx) => (
+          <button
+            type="button"
+            class:list={['vs-preset-chip', idx === 0 && 'is-active']}
+            data-preset-id={preset.id}
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            title={`${preset.register} · tract ${preset.tractScale}x`}
+          >
+            {preset.name}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Main 12-Column Split -->
+    <div class="vs-body">
+      <!-- Left 6 Columns: Interactive 2D F1 x F2 Vowel Space Pad -->
+      <div class="vs-left">
+        <div class="vs-panel-head">
+          <div>
+            <h3>2D F1 &times; F2 Vowel Space Pad</h3>
+            <p class="vs-panel-sub">Drag reticle, tap IPA landmark, or use Arrow keys (Shift for fine steps, Space to play).</p>
+          </div>
+          <span id="vs-vowel-badge" class="vs-vowel-badge">
+            {defaultVowel.id} {defaultVowel.ipa}
+          </span>
+        </div>
+
+        <div class="vs-pad-frame">
+          <div class="vs-axis-top" aria-hidden="true">
+            <span>F2: 2500 Hz (Front)</span>
+            <span>F2: 700 Hz (Back)</span>
+          </div>
+
+          <div class="vs-pad-row">
+            <div class="vs-axis-left" aria-hidden="true">
+              <span>250</span>
+              <span class="vs-axis-mid">F1 Hz</span>
+              <span>900</span>
+            </div>
+
+            <div
+              id="vs-vowel-pad"
+              class="vs-pad"
+              role="slider"
+              tabindex="0"
+              aria-label="2D F1 by F2 vowel space pad. Use Left and Right arrows for F2, Up and Down arrows for F1, Space to toggle sound."
+              aria-valuemin="250"
+              aria-valuemax="900"
+              aria-valuenow={initialProfile.freqs[0]}
+              aria-valuetext={`F1 ${initialProfile.freqs[0]} Hz, F2 ${initialProfile.freqs[1]} Hz, F3 ${initialProfile.freqs[2]} Hz, nearest vowel ${defaultVowel.id}`}
+            >
+              <!-- AH / EE / OO Timbre Triangle Guides -->
+              <svg class="vs-pad-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polygon
+                  points={triPoints}
+                  fill="rgba(52, 211, 153, 0.05)"
+                  stroke="rgba(52, 211, 153, 0.35)"
+                  stroke-width="0.6"
+                  stroke-dasharray="2.2 2"
+                />
+                <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
+                <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
+              </svg>
+
+              <span class="vs-corner vs-corner-ee" aria-hidden="true">EE</span>
+              <span class="vs-corner vs-corner-oo" aria-hidden="true">OO</span>
+              <span class="vs-corner vs-corner-ah" aria-hidden="true">AH</span>
+
+              <!-- IPA / ARPAbet Landmark Buttons -->
+              {VOWEL_LANDMARKS.map((v) => {
+                const pos = baseFormantsToPadNorm(v.f1, v.f2);
+                const isDefault = v.id === defaultVowel.id;
+                return (
+                  <button
+                    type="button"
+                    class:list={['vs-landmark', isDefault && 'is-active']}
+                    style={`left: ${(pos.normX * 100).toFixed(1)}%; top: ${(pos.normY * 100).toFixed(1)}%;`}
+                    data-landmark-id={v.id}
+                    aria-label={`${v.id} ${v.ipa} as in ${v.example} (F1 ${v.f1} Hz, F2 ${v.f2} Hz)`}
+                  >
+                    <span class="vs-lm-id">{v.id}</span>
+                    <span class="vs-lm-ipa">{v.ipa}</span>
+                  </button>
+                );
+              })}
+
+              <!-- Draggable Crosshair Reticle -->
+              <div
+                id="vs-reticle"
+                class="vs-reticle"
+                style={`left: ${(initialNorm.normX * 100).toFixed(1)}%; top: ${(initialNorm.normY * 100).toFixed(1)}%;`}
+                aria-hidden="true"
+              >
+                <div class="vs-reticle-ring">
+                  <div class="vs-reticle-dot"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live F1 / F2 / F3 Hz Readout Strip -->
+          <div class="vs-formant-strip">
+            <div class="vs-f-box">
+              <span class="vs-f-label">F1</span>
+              <span id="vs-read-f1" class="vs-f-val is-f1">{initialProfile.freqs[0]} Hz</span>
+            </div>
+            <div class="vs-f-box">
+              <span class="vs-f-label">F2</span>
+              <span id="vs-read-f2" class="vs-f-val is-f2">{initialProfile.freqs[1]} Hz</span>
+            </div>
+            <div class="vs-f-box">
+              <span class="vs-f-label">F3</span>
+              <span id="vs-read-f3" class="vs-f-val">{initialProfile.freqs[2]} Hz</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Vowel Snap Chips (Primary touch fallback on narrow screens) -->
+        <div class="vs-quick-row" id="vs-quick-vowels" role="group" aria-label="Quick vowel presets">
+          <span class="vs-kicker">Quick Vowels</span>
+          {quickVowels.map((v) => (
+            <button
+              type="button"
+              class:list={['vs-quick-btn', v.id === defaultVowel.id && 'is-active']}
+              data-quick-vowel={v.id}
+              aria-pressed={v.id === defaultVowel.id ? 'true' : 'false'}
+              title={`Snap to ${v.id} ${v.ipa} ("${v.example}")`}
+            >
+              {v.id} {v.ipa}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Right 6 Columns: Spectrum, Chromatic Keyboard, Sliders/Blend, VocalScore JSON -->
+      <div class="vs-right">
+        <!-- 1. Additive Harmonic Spectrum & Lorentzian Formant Envelope -->
+        <div class="vs-card">
+          <div class="vs-card-head">
+            <h3>Additive Harmonic Spectrum &amp; Formant Envelope</h3>
+            <div class="vs-spec-legend" aria-hidden="true">
+              <span class="vs-leg-item is-em"><span class="vs-dot is-em"></span>k&middot;F0 / F1</span>
+              <span class="vs-leg-item is-am"><span class="vs-dot is-am"></span>F2 / F3</span>
+            </div>
+          </div>
+          <div class="vs-canvas-box">
+            <canvas
+              id="vs-spectrum-canvas"
+              width="580"
+              height="168"
+              class="vs-canvas"
+              role="img"
+              aria-label={`Additive harmonic spectrum at ${defaultPreset.defaultHz.toFixed(1)} Hz showing F1 at ${initialProfile.freqs[0]} Hz, F2 at ${initialProfile.freqs[1]} Hz, and F3 at ${initialProfile.freqs[2]} Hz.`}
+            ></canvas>
+          </div>
+        </div>
+
+        <!-- 2. 1-Octave Chromatic Pitch Keyboard (C3 - C4) -->
+        <div class="vs-card">
+          <div class="vs-card-head">
+            <h3>Chromatic Pitch Keyboard (C3 &ndash; C4)</h3>
+            <span id="vs-note-pill" class="vs-note-pill">
+              {initialNote.note} &middot; {defaultPreset.defaultHz.toFixed(1)} Hz
+            </span>
+          </div>
+
+          <div id="vs-keyboard" class="vs-keyboard" role="group" aria-label="1-octave chromatic keyboard C3 to C4">
+            {whiteKeys.map((k) => {
+              const active = k.note === initialNote.note;
+              return (
+                <button
+                  type="button"
+                  class:list={['vs-key-white', active && 'is-active']}
+                  data-key-note={k.note}
+                  data-key-hz={k.hz}
+                  aria-pressed={active ? 'true' : 'false'}
+                >
+                  {k.note}
+                </button>
+              );
+            })}
+            {blackKeys.map((k) => (
+              <button
+                type="button"
+                class="vs-key-black"
+                style={`left: ${blackKeyPositions[k.note]}%;`}
+                data-key-note={k.note}
+                data-key-hz={k.hz}
+                aria-label={`${k.note} (${k.hz} Hz)`}
+                aria-pressed="false"
+              >
+                <span class="sr-only">{k.note}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <!-- 3. 4 Acoustic Sliders + Live AH / EE / OO Barycentric Blend Bars -->
+        <div class="vs-card vs-controls-grid">
+          <div class="vs-sliders-col">
+            <div class="vs-slider-item">
+              <div class="vs-slider-top">
+                <label for="vs-slider-pitch">Pitch (F0)</label>
+                <span id="vs-val-pitch" class="vs-slider-val is-em">{defaultPreset.defaultHz.toFixed(1)} Hz</span>
+              </div>
+              <input id="vs-slider-pitch" type="range" min="82" max="523" step="0.5" value={defaultPreset.defaultHz} class="vs-range" />
+            </div>
+
+            <div class="vs-slider-item">
+              <div class="vs-slider-top">
+                <label for="vs-slider-vib-rate">Vibrato Rate</label>
+                <span id="vs-val-vib-rate" class="vs-slider-val">{defaultPreset.defaultVibRate.toFixed(1)} Hz</span>
+              </div>
+              <input id="vs-slider-vib-rate" type="range" min="0" max="10" step="0.1" value={defaultPreset.defaultVibRate} class="vs-range" />
+            </div>
+
+            <div class="vs-slider-item">
+              <div class="vs-slider-top">
+                <label for="vs-slider-vib-depth">Vibrato Depth</label>
+                <span id="vs-val-vib-depth" class="vs-slider-val">{defaultPreset.defaultVibDepth} cents</span>
+              </div>
+              <input id="vs-slider-vib-depth" type="range" min="0" max="65" step="1" value={defaultPreset.defaultVibDepth} class="vs-range" />
+            </div>
+
+            <div class="vs-slider-item">
+              <div class="vs-slider-top">
+                <label for="vs-slider-breath">Breathiness</label>
+                <span id="vs-val-breath" class="vs-slider-val is-am">{defaultPreset.defaultBreath}%</span>
+              </div>
+              <input id="vs-slider-breath" type="range" min="0" max="45" step="1" value={defaultPreset.defaultBreath} class="vs-range" />
+            </div>
+          </div>
+
+          <!-- Barycentric AH / EE / OO Timbre Blend -->
+          <div class="vs-blend-box">
+            <span class="vs-kicker">AH / EE / OO Timbre Blend</span>
+
+            <div class="vs-blend-row">
+              <div class="vs-blend-top">
+                <span>AH /&#593;/</span>
+                <span id="vs-blend-ah" class="vs-blend-pct is-em">{Math.round(initialProfile.weights.AH * 100)}%</span>
+              </div>
+              <div class="vs-meter-track">
+                <div id="vs-bar-ah" class="vs-meter-fill is-em" style={`width: ${(initialProfile.weights.AH * 100).toFixed(1)}%`}></div>
+              </div>
+            </div>
+
+            <div class="vs-blend-row">
+              <div class="vs-blend-top">
+                <span>EE /i/</span>
+                <span id="vs-blend-ee" class="vs-blend-pct is-em">{Math.round(initialProfile.weights.EE * 100)}%</span>
+              </div>
+              <div class="vs-meter-track">
+                <div id="vs-bar-ee" class="vs-meter-fill is-em" style={`width: ${(initialProfile.weights.EE * 100).toFixed(1)}%`}></div>
+              </div>
+            </div>
+
+            <div class="vs-blend-row">
+              <div class="vs-blend-top">
+                <span>OO /u/</span>
+                <span id="vs-blend-oo" class="vs-blend-pct is-am">{Math.round(initialProfile.weights.OO * 100)}%</span>
+              </div>
+              <div class="vs-meter-track">
+                <div id="vs-bar-oo" class="vs-meter-fill is-am" style={`width: ${(initialProfile.weights.OO * 100).toFixed(1)}%`}></div>
+              </div>
+            </div>
+
+            <p id="vs-preset-meta" class="vs-preset-meta">
+              {defaultPreset.register} &middot; tract {defaultPreset.tractScale.toFixed(2)}&times;
+            </p>
+          </div>
+        </div>
+
+        <!-- 4. Live-Synced VocalScore Event JSON Bar -->
+        <div class="vs-card vs-json-bar">
+          <code id="vs-score-json" class="vs-json-code">{initialJson}</code>
+          <button type="button" id="vs-copy-json" class="vs-copy-btn" aria-label="Copy VocalScore JSON">
+            Copy JSON
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p id="vs-live-status" class="sr-only" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<script>
+  import {
+    PAD_F1_MIN,
+    PAD_F1_MAX,
+    PAD_F2_MIN,
+    PAD_F2_MAX,
+    clamp,
+    getPresetById,
+    getVowelById,
+    padNormToBaseFormants,
+    baseFormantsToPadNorm,
+    nearestVowel,
+    resolveFormantProfile,
+    formantGain,
+    computeHarmonicAmps,
+    hzToNoteInfo,
+    buildScoreEventJson,
+  } from '../lib/formant-synth-core.mjs';
+
+  (function initVowelInstrument() {
+    const pad = document.getElementById('vs-vowel-pad');
+    const reticle = document.getElementById('vs-reticle') as HTMLElement | null;
+    const canvas = document.getElementById('vs-spectrum-canvas') as HTMLCanvasElement | null;
+    const playBtn = document.getElementById('vs-play-btn') as HTMLButtonElement | null;
+    const playLabel = document.getElementById('vs-play-label');
+    const muteBtn = document.getElementById('vs-mute-btn') as HTMLButtonElement | null;
+    const volSlider = document.getElementById('vs-vol-slider') as HTMLInputElement | null;
+    const audioPill = document.getElementById('vs-audio-pill');
+    const audioText = document.getElementById('vs-audio-text');
+    const audioAlert = document.getElementById('vs-audio-alert');
+
+    const presetGroup = document.getElementById('vs-preset-group');
+    const quickVowelsEl = document.getElementById('vs-quick-vowels');
+    const keyboardEl = document.getElementById('vs-keyboard');
+
+    const vowelBadge = document.getElementById('vs-vowel-badge');
+    const readF1 = document.getElementById('vs-read-f1');
+    const readF2 = document.getElementById('vs-read-f2');
+    const readF3 = document.getElementById('vs-read-f3');
+    const notePill = document.getElementById('vs-note-pill');
+
+    const pitchSlider = document.getElementById('vs-slider-pitch') as HTMLInputElement | null;
+    const vibRateSlider = document.getElementById('vs-slider-vib-rate') as HTMLInputElement | null;
+    const vibDepthSlider = document.getElementById('vs-slider-vib-depth') as HTMLInputElement | null;
+    const breathSlider = document.getElementById('vs-slider-breath') as HTMLInputElement | null;
+
+    const valPitch = document.getElementById('vs-val-pitch');
+    const valVibRate = document.getElementById('vs-val-vib-rate');
+    const valVibDepth = document.getElementById('vs-val-vib-depth');
+    const valBreath = document.getElementById('vs-val-breath');
+
+    const blendAh = document.getElementById('vs-blend-ah');
+    const blendEe = document.getElementById('vs-blend-ee');
+    const blendOo = document.getElementById('vs-blend-oo');
+    const barAh = document.getElementById('vs-bar-ah') as HTMLElement | null;
+    const barEe = document.getElementById('vs-bar-ee') as HTMLElement | null;
+    const barOo = document.getElementById('vs-bar-oo') as HTMLElement | null;
+    const presetMeta = document.getElementById('vs-preset-meta');
+
+    const jsonEl = document.getElementById('vs-score-json');
+    const copyJsonBtn = document.getElementById('vs-copy-json') as HTMLButtonElement | null;
+    const liveStatus = document.getElementById('vs-live-status');
+
+    if (!pad || !reticle || !canvas || !pitchSlider || !vibRateSlider || !vibDepthSlider || !breathSlider) return;
+
+    const initPreset = getPresetById('default-voice');
+    const initVowel = getVowelById('AA');
+
+    const state = {
+      presetId: initPreset.id,
+      baseF1: initVowel.f1,
+      baseF2: initVowel.f2,
+      f0: initPreset.defaultHz,
+      vibRate: initPreset.defaultVibRate,
+      vibDepth: initPreset.defaultVibDepth,
+      breathiness: initPreset.defaultBreath,
+      volume: volSlider ? Number(volSlider.value) / 100 : 0.65,
+      muted: false,
+      holding: false,
+      dragging: false,
+      auditionTimer: 0 as ReturnType<typeof setTimeout> | number,
+    };
+
+    // Real WebAudio graph (initialized lazily on first user gesture)
+    let audioCtx: AudioContext | null = null;
+    let osc: OscillatorNode | null = null;
+    let lfo: OscillatorNode | null = null;
+    let lfoGain: GainNode | null = null;
+    let voiceGain: GainNode | null = null;
+    let noiseSrc: AudioBufferSourceNode | null = null;
+    let breathFilter2: BiquadFilterNode | null = null;
+    let breathFilter3: BiquadFilterNode | null = null;
+    let breathGain: GainNode | null = null;
+    let masterGain: GainNode | null = null;
+    let compressor: DynamicsCompressorNode | null = null;
+
+    function announce(msg: string) {
+      if (!liveStatus) return;
+      liveStatus.textContent = '';
+      requestAnimationFrame(() => {
+        liveStatus.textContent = msg;
+      });
+    }
+
+    function setAudioPill(kind: 'idle' | 'playing' | 'muted' | 'blocked', text: string) {
+      if (audioPill) audioPill.setAttribute('data-state', kind);
+      if (audioText) audioText.textContent = text;
+    }
+
+    async function ensureAudio(): Promise<boolean> {
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) {
+        setAudioPill('blocked', 'WebAudio Unavailable');
+        return false;
+      }
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+
+        compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -10;
+        compressor.knee.value = 12;
+        compressor.ratio.value = 8;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.12;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+
+        voiceGain = audioCtx.createGain();
+        voiceGain.gain.value = 0.72;
+
+        osc = audioCtx.createOscillator();
+        osc.frequency.value = state.f0;
+
+        // Real Vibrato LFO -> osc.detune (in cents!)
+        lfo = audioCtx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = state.vibRate;
+        lfoGain = audioCtx.createGain();
+        lfoGain.gain.value = state.vibDepth;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.detune);
+
+        // Real Breathiness noise residual -> parallel F2 & F3 bandpass filters
+        const noiseLen = audioCtx.sampleRate * 2;
+        const noiseBuf = audioCtx.createBuffer(1, noiseLen, audioCtx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let seed = 0x12345678;
+        for (let i = 0; i < noiseLen; i++) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          data[i] = (seed / 0xffffffff) * 2 - 1;
+        }
+        noiseSrc = audioCtx.createBufferSource();
+        noiseSrc.buffer = noiseBuf;
+        noiseSrc.loop = true;
+
+        breathFilter2 = audioCtx.createBiquadFilter();
+        breathFilter2.type = 'bandpass';
+        breathFilter2.Q.value = 3.0;
+        breathFilter3 = audioCtx.createBiquadFilter();
+        breathFilter3.type = 'bandpass';
+        breathFilter3.Q.value = 3.8;
+
+        breathGain = audioCtx.createGain();
+        breathGain.gain.value = 0.0;
+
+        noiseSrc.connect(breathFilter2);
+        noiseSrc.connect(breathFilter3);
+        breathFilter2.connect(breathGain);
+        breathFilter3.connect(breathGain);
+
+        osc.connect(voiceGain);
+        voiceGain.connect(masterGain);
+        breathGain.connect(masterGain);
+        masterGain.connect(compressor);
+        compressor.connect(audioCtx.destination);
+
+        osc.start();
+        lfo.start();
+        noiseSrc.start();
+      }
+
+      if (audioCtx.state === 'suspended') {
+        try {
+          await audioCtx.resume();
+          if (audioAlert) audioAlert.hidden = true;
+        } catch {
+          if (audioAlert) audioAlert.hidden = false;
+          setAudioPill('blocked', 'Audio Blocked');
+          return false;
+        }
+      }
+      return audioCtx.state === 'running';
+    }
+
+    function isSoundWanted(): boolean {
+      return (state.holding || state.dragging) && !state.muted;
+    }
+
+    function syncAudio(profile: ReturnType<typeof resolveFormantProfile>) {
+      if (!audioCtx || !osc || !lfo || !lfoGain || !masterGain || !breathFilter2 || !breathFilter3 || !breathGain) {
+        if (state.muted) setAudioPill('muted', 'Muted');
+        else setAudioPill('idle', 'Idle · Click Play');
+        return;
+      }
+
+      const now = audioCtx.currentTime;
+      osc.frequency.setTargetAtTime(state.f0, now, 0.015);
+      lfo.frequency.setTargetAtTime(state.vibRate, now, 0.025);
+      lfoGain.gain.setTargetAtTime(state.vibRate > 0 ? state.vibDepth : 0, now, 0.025);
+
+      // Build exact additive Lorentzian PeriodicWave matching vocal-synth-engine's model
+      const amps = computeHarmonicAmps(state.f0, profile, Math.min(6000, audioCtx.sampleRate * 0.42), 48);
+      const real = new Float32Array(amps.length + 1);
+      const imag = new Float32Array(amps.length + 1);
+      for (let i = 0; i < amps.length; i++) {
+        imag[i + 1] = amps[i];
+      }
+      const wave = audioCtx.createPeriodicWave(real, imag, { disableNormalization: false });
+      osc.setPeriodicWave(wave);
+
+      // Real formant-tracked breathiness noise residual
+      breathFilter2.frequency.setTargetAtTime(profile.freqs[1], now, 0.02);
+      breathFilter3.frequency.setTargetAtTime(profile.freqs[2], now, 0.02);
+      const breathLevel = (state.breathiness / 100) * 0.24;
+      breathGain.gain.setTargetAtTime(breathLevel, now, 0.025);
+
+      const targetVol = isSoundWanted() ? Math.max(0.0001, state.volume * 0.26) : 0.0001;
+      masterGain.gain.setTargetAtTime(targetVol, now, 0.025);
+
+      if (state.muted) {
+        setAudioPill('muted', 'Muted');
+      } else if (isSoundWanted() && audioCtx.state === 'running') {
+        setAudioPill('playing', 'Playing · WebAudio');
+      } else {
+        setAudioPill('idle', 'Idle · Click Play');
+      }
+    }
+
+    function drawSpectrum(profile: ReturnType<typeof resolveFormantProfile>) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(320, Math.round(rect.width || 560));
+      const cssH = Math.max(150, Math.round(rect.height || 168));
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const padL = 12;
+      const padR = 12;
+      const padT = 26;
+      const padB = 24;
+      const plotW = cssW - padL - padR;
+      const plotH = cssH - padT - padB;
+      const maxHz = 4200;
+      const xForHz = (hz: number) => padL + clamp(hz / maxHz, 0, 1) * plotW;
+
+      ctx.fillStyle = '#1e2328';
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      // Subtle vertical frequency grid + 12px Hz ticks
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      for (const hz of [0, 1000, 2000, 3000, 4000]) {
+        const x = xForHz(hz);
+        ctx.strokeStyle = '#282e36';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, padT + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#a8abb0';
+        const label = hz === 0 ? '0 Hz' : `${hz / 1000}k`;
+        ctx.textAlign = hz === 0 ? 'left' : hz === 4000 ? 'right' : 'center';
+        ctx.fillText(label, x, cssH - 7);
+      }
+
+      // Smooth Lorentzian resonance envelope curve
+      const samples = 140;
+      const envVals: number[] = [];
+      let envPeak = 0.0001;
+      for (let i = 0; i <= samples; i++) {
+        const hz = (i / samples) * maxHz;
+        const g = formantGain(hz, profile);
+        envVals.push(g);
+        if (g > envPeak) envPeak = g;
+      }
+
+      ctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const x = padL + (i / samples) * plotW;
+        const y = padT + plotH - (envVals[i] / envPeak) * plotH * 0.88;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#f5bb5c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Filled subtle area under envelope
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(245, 187, 92, 0.09)';
+      ctx.fill();
+
+      // Harmonic partial bars at k * F0
+      const amps = computeHarmonicAmps(state.f0, profile, maxHz, 48);
+      for (let k = 1; k <= amps.length; k++) {
+        const hz = k * state.f0;
+        if (hz > maxHz) break;
+        const x = xForHz(hz);
+        const h = Math.max(2, amps[k - 1] * plotH * 0.86);
+        const nearF2OrF3 =
+          Math.abs(hz - profile.freqs[1]) < 220 || Math.abs(hz - profile.freqs[2]) < 240;
+        ctx.fillStyle = nearF2OrF3 ? '#f5bb5c' : '#34d399';
+        ctx.fillRect(x - 2, padT + plotH - h, 4, h);
+      }
+
+      // F1, F2, F3 dashed peak markers with anti-collision alignment & stagger
+      const xF1 = xForHz(profile.freqs[0]);
+      const xF2 = xForHz(profile.freqs[1]);
+      const xF3 = xForHz(profile.freqs[2]);
+      const f12Close = Math.abs(xF2 - xF1) < 62;
+      const f23Close = Math.abs(xF3 - xF2) < 58;
+
+      const markers = [
+        {
+          label: `F1 ${profile.freqs[0]}`,
+          x: xF1,
+          y: 14,
+          color: '#34d399',
+          align: (f12Close && xF1 > 58 ? 'right' : 'center') as CanvasTextAlign,
+          dx: f12Close && xF1 > 58 ? -4 : 0,
+        },
+        {
+          label: `F2 ${profile.freqs[1]}`,
+          x: xF2,
+          y: 14,
+          color: '#f5bb5c',
+          align: (f12Close ? 'left' : f23Close ? 'right' : 'center') as CanvasTextAlign,
+          dx: f12Close ? 4 : f23Close ? -4 : 0,
+        },
+        {
+          label: `F3 ${profile.freqs[2]}`,
+          x: xF3,
+          y: f23Close ? 27 : 14,
+          color: '#dfe2e7',
+          align: (xF3 > cssW - 56 ? 'right' : 'center') as CanvasTextAlign,
+          dx: 0,
+        },
+      ];
+
+      ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      for (const m of markers) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = m.color;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(m.x, padT);
+        ctx.lineTo(m.x, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = m.color;
+        ctx.textAlign = m.x > cssW - 56 ? 'right' : m.x < 48 ? 'left' : m.align;
+        ctx.fillText(m.label, m.x + m.dx, m.y);
+      }
+    }
+
+    function updateAll() {
+      const preset = getPresetById(state.presetId);
+      const profile = resolveFormantProfile(state.baseF1, state.baseF2, preset);
+      const vowel = nearestVowel(state.baseF1, state.baseF2);
+      const pos = baseFormantsToPadNorm(state.baseF1, state.baseF2);
+      const noteInfo = hzToNoteInfo(state.f0);
+
+      // Reticle & pad ARIA
+      reticle.style.left = `${(pos.normX * 100).toFixed(1)}%`;
+      reticle.style.top = `${(pos.normY * 100).toFixed(1)}%`;
+      pad.setAttribute('aria-valuenow', String(profile.freqs[0]));
+      pad.setAttribute(
+        'aria-valuetext',
+        `F1 ${profile.freqs[0]} Hz, F2 ${profile.freqs[1]} Hz, F3 ${profile.freqs[2]} Hz, nearest vowel ${vowel.id} ${vowel.ipa}`,
+      );
+
+      if (vowelBadge) vowelBadge.textContent = `${vowel.id} ${vowel.ipa}`;
+      if (readF1) readF1.textContent = `${profile.freqs[0]} Hz`;
+      if (readF2) readF2.textContent = `${profile.freqs[1]} Hz`;
+      if (readF3) readF3.textContent = `${profile.freqs[2]} Hz`;
+
+      // Highlight nearest landmark & quick vowel
+      document.querySelectorAll('[data-landmark-id]').forEach((el) => {
+        el.classList.toggle('is-active', el.getAttribute('data-landmark-id') === vowel.id);
+      });
+      document.querySelectorAll('[data-quick-vowel]').forEach((el) => {
+        const active = el.getAttribute('data-quick-vowel') === vowel.id;
+        el.classList.toggle('is-active', active);
+        el.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+
+      // Pitch & keyboard highlight sync (both white AND black keys!)
+      const centsLabel =
+        noteInfo.isChromatic ? '' : ` (${noteInfo.cents > 0 ? '+' : ''}${noteInfo.cents}c)`;
+      if (notePill) notePill.textContent = `${noteInfo.note}${centsLabel} · ${state.f0.toFixed(1)} Hz`;
+
+      document.querySelectorAll('#vs-keyboard [data-key-note]').forEach((btn) => {
+        const match = noteInfo.isChromatic && btn.getAttribute('data-key-note') === noteInfo.note;
+        btn.classList.toggle('is-active', match);
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+
+      // Sliders & values
+      pitchSlider.value = String(state.f0);
+      vibRateSlider.value = String(state.vibRate);
+      vibDepthSlider.value = String(state.vibDepth);
+      breathSlider.value = String(state.breathiness);
+      if (valPitch) valPitch.textContent = `${state.f0.toFixed(1)} Hz`;
+      if (valVibRate) valVibRate.textContent = `${state.vibRate.toFixed(1)} Hz`;
+      if (valVibDepth) valVibDepth.textContent = `${Math.round(state.vibDepth)} cents`;
+      if (valBreath) valBreath.textContent = `${Math.round(state.breathiness)}%`;
+
+      // AH / EE / OO barycentric blend bars
+      const pAH = Math.round(profile.weights.AH * 100);
+      const pEE = Math.round(profile.weights.EE * 100);
+      const pOO = Math.round(profile.weights.OO * 100);
+      if (blendAh) blendAh.textContent = `${pAH}%`;
+      if (blendEe) blendEe.textContent = `${pEE}%`;
+      if (blendOo) blendOo.textContent = `${pOO}%`;
+      if (barAh) barAh.style.width = `${pAH}%`;
+      if (barEe) barEe.style.width = `${pEE}%`;
+      if (barOo) barOo.style.width = `${pOO}%`;
+      if (presetMeta) {
+        presetMeta.textContent = `${preset.register} · tract ${preset.tractScale.toFixed(2)}×`;
+      }
+
+      // Synced VocalScore JSON
+      if (jsonEl) {
+        jsonEl.textContent = buildScoreEventJson({
+          presetId: state.presetId,
+          f0: state.f0,
+          weights: profile.weights,
+          breathiness: state.breathiness,
+          vibRate: state.vibRate,
+          vibDepth: state.vibDepth,
+        });
+      }
+
+      // Spectrum canvas + dynamic a11y label
+      canvas.setAttribute(
+        'aria-label',
+        `Additive harmonic spectrum at ${state.f0.toFixed(1)} Hz (${noteInfo.note}) showing F1 at ${profile.freqs[0]} Hz, F2 at ${profile.freqs[1]} Hz, and F3 at ${profile.freqs[2]} Hz for vowel ${vowel.id}.`,
+      );
+      drawSpectrum(profile);
+      syncAudio(profile);
+    }
+
+    async function briefAudition(ms = 420) {
+      if (state.muted || state.holding) return;
+      const ok = await ensureAudio();
+      if (!ok) return;
+      clearTimeout(state.auditionTimer);
+      state.dragging = true;
+      updateAll();
+      state.auditionTimer = setTimeout(() => {
+        state.dragging = false;
+        updateAll();
+      }, ms);
+    }
+
+    async function toggleHold() {
+      state.holding = !state.holding;
+      if (playBtn) {
+        playBtn.setAttribute('aria-pressed', state.holding ? 'true' : 'false');
+        playBtn.classList.toggle('is-playing', state.holding);
+      }
+      if (playLabel) playLabel.textContent = state.holding ? 'Stop / Release' : 'Play / Hold';
+
+      if (state.holding) {
+        state.muted = false;
+        if (muteBtn) {
+          muteBtn.setAttribute('aria-pressed', 'false');
+          muteBtn.textContent = 'Mute';
+        }
+        await ensureAudio();
+        announce('Audio playing. Drag the vowel pad or press keys to morph formants.');
+      } else {
+        announce('Audio stopped.');
+      }
+      updateAll();
+    }
+
+    // Transport buttons
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        void toggleHold();
+      });
+    }
+
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+        muteBtn.textContent = state.muted ? 'Unmute' : 'Mute';
+        updateAll();
+        announce(state.muted ? 'Audio muted.' : 'Audio unmuted.');
+      });
+    }
+
+    if (volSlider) {
+      volSlider.addEventListener('input', () => {
+        state.volume = Number(volSlider.value) / 100;
+        if (state.volume > 0 && state.muted) {
+          state.muted = false;
+          if (muteBtn) {
+            muteBtn.setAttribute('aria-pressed', 'false');
+            muteBtn.textContent = 'Mute';
+          }
+        }
+        updateAll();
+      });
+    }
+
+    // Voice preset chips
+    if (presetGroup) {
+      presetGroup.addEventListener('click', (e) => {
+        const btn = (e.target as Element).closest('[data-preset-id]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-preset-id') || 'default-voice';
+        const preset = getPresetById(id);
+        state.presetId = preset.id;
+        state.f0 = preset.defaultHz;
+        state.vibRate = preset.defaultVibRate;
+        state.vibDepth = preset.defaultVibDepth;
+        state.breathiness = preset.defaultBreath;
+        presetGroup.querySelectorAll('[data-preset-id]').forEach((b) => {
+          const active = b.getAttribute('data-preset-id') === preset.id;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        updateAll();
+        void briefAudition(380);
+        announce(`Loaded ${preset.name} preset (${preset.register}).`);
+      });
+    }
+
+    // 2D Vowel Pad pointer drag (with pointer capture & touch-action: none)
+    function movePadToClient(clientX: number, clientY: number) {
+      const rect = pad.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
+      const ny = clamp((clientY - rect.top) / rect.height, 0, 1);
+      const { f1, f2 } = padNormToBaseFormants(nx, ny);
+      state.baseF1 = f1;
+      state.baseF2 = f2;
+      updateAll();
+    }
+
+    pad.addEventListener('pointerdown', (e) => {
+      const landmark = (e.target as Element).closest('[data-landmark-id]');
+      if (landmark) {
+        const v = getVowelById(landmark.getAttribute('data-landmark-id') || 'AA');
+        state.baseF1 = v.f1;
+        state.baseF2 = v.f2;
+        updateAll();
+        void briefAudition(420);
+        announce(`Snapped to vowel ${v.id} ${v.ipa}.`);
+        return;
+      }
+      e.preventDefault();
+      pad.focus();
+      pad.setPointerCapture(e.pointerId);
+      clearTimeout(state.auditionTimer);
+      state.dragging = true;
+      void ensureAudio().then(() => updateAll());
+      movePadToClient(e.clientX, e.clientY);
+    });
+
+    pad.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      movePadToClient(e.clientX, e.clientY);
+    });
+
+    function endPadDrag(e: PointerEvent) {
+      if (!state.dragging) return;
+      state.dragging = false;
+      try {
+        if (pad.hasPointerCapture(e.pointerId)) pad.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+      updateAll();
+    }
+    pad.addEventListener('pointerup', endPadDrag);
+    pad.addEventListener('pointercancel', endPadDrag);
+
+    // Full Keyboard accessibility on 2D Vowel Pad
+    pad.addEventListener('keydown', (e) => {
+      const f1Step = e.shiftKey ? 5 : 25;
+      const f2Step = e.shiftKey ? 15 : 60;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        state.baseF2 = clamp(state.baseF2 + f2Step, PAD_F2_MIN, PAD_F2_MAX);
+        updateAll();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        state.baseF2 = clamp(state.baseF2 - f2Step, PAD_F2_MIN, PAD_F2_MAX);
+        updateAll();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.baseF1 = clamp(state.baseF1 - f1Step, PAD_F1_MIN, PAD_F1_MAX);
+        updateAll();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.baseF1 = clamp(state.baseF1 + f1Step, PAD_F1_MIN, PAD_F1_MAX);
+        updateAll();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        const v = getVowelById('IY');
+        state.baseF1 = v.f1;
+        state.baseF2 = v.f2;
+        updateAll();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        const v = getVowelById('UW');
+        state.baseF1 = v.f1;
+        state.baseF2 = v.f2;
+        updateAll();
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        void toggleHold();
+      }
+    });
+
+    // Quick vowel snap chips
+    if (quickVowelsEl) {
+      quickVowelsEl.addEventListener('click', (e) => {
+        const btn = (e.target as Element).closest('[data-quick-vowel]');
+        if (!btn) return;
+        const v = getVowelById(btn.getAttribute('data-quick-vowel') || 'AA');
+        state.baseF1 = v.f1;
+        state.baseF2 = v.f2;
+        updateAll();
+        void briefAudition(420);
+        announce(`Snapped to vowel ${v.id} ${v.ipa} as in ${v.example}.`);
+      });
+    }
+
+    // Mini Chromatic Keyboard (white + black keys synced!)
+    if (keyboardEl) {
+      keyboardEl.addEventListener('click', (e) => {
+        const btn = (e.target as Element).closest('[data-key-hz]');
+        if (!btn) return;
+        const hz = Number(btn.getAttribute('data-key-hz'));
+        const note = btn.getAttribute('data-key-note') || '';
+        if (!Number.isFinite(hz)) return;
+        state.f0 = hz;
+        updateAll();
+        void briefAudition(450);
+        announce(`Selected note ${note} at ${hz.toFixed(1)} Hz.`);
+      });
+    }
+
+    // Acoustic sliders
+    pitchSlider.addEventListener('input', () => {
+      state.f0 = Number(pitchSlider.value);
+      updateAll();
+    });
+    vibRateSlider.addEventListener('input', () => {
+      state.vibRate = Number(vibRateSlider.value);
+      updateAll();
+    });
+    vibDepthSlider.addEventListener('input', () => {
+      state.vibDepth = Number(vibDepthSlider.value);
+      updateAll();
+    });
+    breathSlider.addEventListener('input', () => {
+      state.breathiness = Number(breathSlider.value);
+      updateAll();
+    });
+
+    // Copy VocalScore JSON button
+    if (copyJsonBtn && jsonEl) {
+      copyJsonBtn.addEventListener('click', () => {
+        const text = jsonEl.textContent || '';
+        if (!text) return;
+        const done = () => {
+          copyJsonBtn.textContent = 'Copied';
+          copyJsonBtn.setAttribute('data-copied', 'true');
+          copyJsonBtn.setAttribute('aria-label', 'Copied VocalScore JSON');
+          announce('Copied VocalScore event JSON to clipboard.');
+          setTimeout(() => {
+            copyJsonBtn.textContent = 'Copy JSON';
+            copyJsonBtn.removeAttribute('data-copied');
+            copyJsonBtn.setAttribute('aria-label', 'Copy VocalScore JSON');
+          }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, done);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+          } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        }
+      });
+    }
+
+    // Redraw spectrum cleanly on window resize
+    window.addEventListener('resize', () => {
+      const preset = getPresetById(state.presetId);
+      drawSpectrum(resolveFormantProfile(state.baseF1, state.baseF2, preset));
+    });
+
+    // Initial render
+    updateAll();
+  })();
+</script>
+
+<style>
+  .vs-section {
+    margin: 1rem 0 4rem;
+  }
+
+  .vs-shell {
+    background: #161a1e;
+    border: 1px solid #2d333b;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vs-header {
+    padding: 1.15rem 1.5rem;
+    background: #1e2328;
+    border-bottom: 1px solid #2d333b;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .vs-title-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .vs-eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #a7f3d0;
+    background: #143529;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 0.2rem 0.6rem;
+    margin-top: 0.15rem;
+    white-space: nowrap;
+  }
+
+  .vs-heading {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #eff1f4;
+    letter-spacing: -0.015em;
+  }
+
+  .vs-sub {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: #a8abb0;
+  }
+
+  .vs-sub code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    color: #eff1f4;
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+  }
+
+  .vs-transport {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .vs-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 9999px;
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    color: #dfe2e7;
+  }
+
+  .vs-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: #636b78;
+    flex-shrink: 0;
+  }
+
+  .vs-status-pill[data-state='playing'] {
+    border-color: #34d399;
+    color: #a7f3d0;
+  }
+
+  .vs-status-pill[data-state='playing'] .vs-status-dot {
+    background: #34d399;
+  }
+
+  .vs-status-pill[data-state='muted'] .vs-status-dot {
+    background: #f5bb5c;
+  }
+
+  .vs-status-pill[data-state='blocked'] {
+    border-color: #fc827a;
+    color: #fc827a;
+  }
+
+  .vs-status-pill[data-state='blocked'] .vs-status-dot {
+    background: #fc827a;
+  }
+
+  .vs-play-btn {
+    background: #34d399;
+    color: #052e16;
+    border: 1px solid #34d399;
+    border-radius: 8px;
+    padding: 0.45rem 1.05rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 100ms ease-out;
+  }
+
+  .vs-play-btn:hover {
+    background: #6ee7b7;
+  }
+
+  .vs-play-btn.is-playing {
+    background: #f5bb5c;
+    border-color: #f5bb5c;
+    color: #2b1e05;
+  }
+
+  .vs-vol-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    border-radius: 8px;
+    padding: 0.28rem 0.55rem;
+  }
+
+  .vs-vol-slider {
+    width: 4.5rem;
+    accent-color: #34d399;
+    cursor: pointer;
+  }
+
+  .vs-mute-btn {
+    background: #1e2328;
+    border: 1px solid #3f4752;
+    color: #dfe2e7;
+    border-radius: 5px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .vs-mute-btn[aria-pressed='true'] {
+    border-color: #f5bb5c;
+    color: #f5bb5c;
+  }
+
+  .vs-alert {
+    padding: 0.65rem 1.5rem;
+    background: rgba(252, 130, 122, 0.14);
+    border-bottom: 1px solid #fc827a;
+    color: #fc827a;
+    font-size: 0.82rem;
+  }
+
+  /* Presets Strip */
+  .vs-preset-bar {
+    padding: 0.8rem 1.5rem;
+    border-bottom: 1px solid #2d333b;
+    background: #161a1e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .vs-kicker {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #a8abb0;
+    white-space: nowrap;
+  }
+
+  .vs-preset-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .vs-preset-chip,
+  .vs-quick-btn {
+    background: #1e2328;
+    border: 1px solid #3f4752;
+    color: #dfe2e7;
+    border-radius: 6px;
+    padding: 0.32rem 0.7rem;
+    min-height: 32px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 100ms ease-out, background 100ms ease-out, color 100ms ease-out;
+  }
+
+  .vs-quick-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+  }
+
+  .vs-preset-chip:hover,
+  .vs-quick-btn:hover {
+    border-color: #34d399;
+    color: #eff1f4;
+  }
+
+  .vs-preset-chip.is-active,
+  .vs-quick-btn.is-active {
+    background: #143529;
+    border-color: #34d399;
+    color: #a7f3d0;
+  }
+
+  /* Focus ring discipline */
+  .vs-play-btn:focus-visible,
+  .vs-mute-btn:focus-visible,
+  .vs-vol-slider:focus-visible,
+  .vs-preset-chip:focus-visible,
+  .vs-quick-btn:focus-visible,
+  .vs-pad:focus-visible,
+  .vs-landmark:focus-visible,
+  .vs-key-white:focus-visible,
+  .vs-key-black:focus-visible,
+  .vs-range:focus-visible,
+  .vs-copy-btn:focus-visible {
+    outline: 2px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  /* Main 12-Column Split */
+  .vs-body {
+    padding: 1.25rem 1.5rem 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  @media (max-width: 960px) {
+    .vs-body {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .vs-left,
+  .vs-right {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+
+  .vs-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .vs-panel-head h3,
+  .vs-card-head h3 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #eff1f4;
+  }
+
+  .vs-panel-sub {
+    margin: 0.15rem 0 0;
+    font-size: 0.78rem;
+    color: #a8abb0;
+  }
+
+  .vs-vowel-badge,
+  .vs-note-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #a7f3d0;
+    background: #143529;
+    border: 1px solid #34d399;
+    border-radius: 6px;
+    padding: 0.22rem 0.6rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 2D Vowel Pad */
+  .vs-pad-frame {
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    border-radius: 10px;
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .vs-axis-top {
+    display: flex;
+    justify-content: space-between;
+    padding-left: 3.1rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #a8abb0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vs-pad-row {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .vs-axis-left {
+    width: 2.6rem;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #a8abb0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vs-axis-mid {
+    color: #dfe2e7;
+    font-weight: 600;
+  }
+
+  .vs-pad {
+    position: relative;
+    flex: 1;
+    height: 22rem;
+    background-color: #1e2328;
+    background-image:
+      linear-gradient(to right, rgba(45, 51, 59, 0.55) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(45, 51, 59, 0.55) 1px, transparent 1px);
+    background-size: 20% 20%;
+    border: 1px solid #3f4752;
+    border-radius: 8px;
+    cursor: crosshair;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+
+  @media (max-width: 640px) {
+    .vs-pad {
+      height: 17rem;
+    }
+  }
+
+  .vs-pad-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .vs-corner {
+    position: absolute;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  .vs-corner-ee { top: 0.4rem; left: 0.55rem; color: #34d399; }
+  .vs-corner-oo { top: 0.4rem; right: 0.55rem; color: #f5bb5c; }
+  .vs-corner-ah { bottom: 0.4rem; right: 0.65rem; color: #34d399; }
+
+  .vs-landmark {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.16rem 0.42rem;
+    background: rgba(15, 18, 21, 0.88);
+    border: 1px solid #3f4752;
+    border-radius: 5px;
+    color: #dfe2e7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    cursor: pointer;
+    z-index: 2;
+    transition: border-color 100ms ease-out, background 100ms ease-out;
+  }
+
+  @media (max-width: 640px) {
+    .vs-landmark {
+      padding: 0.12rem 0.3rem;
+      font-size: 0.65rem;
+    }
+    .vs-lm-ipa {
+      display: none;
+    }
+  }
+
+  .vs-landmark:hover,
+  .vs-landmark.is-active {
+    background: #143529;
+    border-color: #34d399;
+    color: #a7f3d0;
+  }
+
+  .vs-lm-ipa {
+    color: #a8abb0;
+    font-size: 0.68rem;
+  }
+
+  .vs-landmark.is-active .vs-lm-ipa {
+    color: #a7f3d0;
+  }
+
+  .vs-reticle {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .vs-reticle-ring {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    border: 2px solid #34d399;
+    background: rgba(52, 211, 153, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vs-reticle-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: #34d399;
+  }
+
+  .vs-formant-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .vs-f-box {
+    background: #1e2328;
+    border: 1px solid #2d333b;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .vs-f-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #a8abb0;
+  }
+
+  .vs-f-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #eff1f4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vs-f-val.is-f1 { color: #34d399; }
+  .vs-f-val.is-f2 { color: #f5bb5c; }
+
+  .vs-quick-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  /* Right Column Cards */
+  .vs-card {
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    border-radius: 10px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .vs-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .vs-spec-legend {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+  }
+
+  .vs-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .vs-leg-item.is-em { color: #34d399; }
+  .vs-leg-item.is-am { color: #f5bb5c; }
+
+  .vs-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    display: inline-block;
+  }
+
+  .vs-dot.is-em { background: #34d399; }
+  .vs-dot.is-am { background: #f5bb5c; }
+
+  .vs-canvas-box {
+    background: #1e2328;
+    border: 1px solid #2d333b;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 168px;
+  }
+
+  .vs-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* 1-Octave Chromatic Keyboard */
+  .vs-keyboard {
+    position: relative;
+    height: 5.2rem;
+    display: flex;
+    gap: 0.2rem;
+    user-select: none;
+  }
+
+  .vs-key-white {
+    flex: 1;
+    background: #242a30;
+    border: 1px solid #3f4752;
+    border-radius: 0 0 6px 6px;
+    color: #dfe2e7;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 0.4rem;
+    cursor: pointer;
+    transition: background 100ms ease-out, border-color 100ms ease-out;
+  }
+
+  .vs-key-white:hover {
+    background: #2f3740;
+    border-color: #636b78;
+  }
+
+  .vs-key-white.is-active {
+    background: #34d399;
+    border-color: #34d399;
+    color: #052e16;
+    font-weight: 700;
+  }
+
+  .vs-key-black {
+    position: absolute;
+    top: 0;
+    height: 3rem;
+    width: 7.4%;
+    background: #0f1215;
+    border: 1px solid #4b535e;
+    border-radius: 0 0 5px 5px;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 100ms ease-out, border-color 100ms ease-out;
+  }
+
+  .vs-key-black:hover {
+    border-color: #34d399;
+  }
+
+  .vs-key-black.is-active {
+    background: #34d399;
+    border-color: #a7f3d0;
+  }
+
+  /* Sliders & Barycentric Blend Grid */
+  .vs-controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (max-width: 540px) {
+    .vs-controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .vs-sliders-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .vs-slider-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .vs-slider-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.78rem;
+  }
+
+  .vs-slider-top label {
+    color: #a8abb0;
+    font-weight: 500;
+  }
+
+  .vs-slider-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: #eff1f4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vs-slider-val.is-em { color: #34d399; }
+  .vs-slider-val.is-am { color: #f5bb5c; }
+
+  .vs-range {
+    width: 100%;
+    accent-color: #34d399;
+    cursor: pointer;
+  }
+
+  .vs-blend-box {
+    background: #1e2328;
+    border: 1px solid #2d333b;
+    border-radius: 8px;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.55rem;
+  }
+
+  .vs-blend-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+  }
+
+  .vs-blend-top {
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    color: #dfe2e7;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vs-blend-pct.is-em { color: #34d399; }
+  .vs-blend-pct.is-am { color: #f5bb5c; }
+
+  .vs-meter-track {
+    height: 7px;
+    border-radius: 9999px;
+    background: #0f1215;
+    border: 1px solid #2d333b;
+    overflow: hidden;
+  }
+
+  .vs-meter-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 90ms ease-out;
+  }
+
+  .vs-meter-fill.is-em { background: #34d399; }
+  .vs-meter-fill.is-am { background: #f5bb5c; }
+
+  .vs-preset-meta {
+    margin: 0.15rem 0 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #a8abb0;
+    padding-top: 0.4rem;
+    border-top: 1px solid #2d333b;
+  }
+
+  /* VocalScore JSON Bar */
+  .vs-json-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.65rem 0.85rem;
+  }
+
+  .vs-json-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    color: #dfe2e7;
+    overflow-x: auto;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .vs-copy-btn {
+    background: #1e2328;
+    border: 1px solid #3f4752;
+    color: #eff1f4;
+    border-radius: 6px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .vs-copy-btn:hover {
+    border-color: #34d399;
+  }
+
+  .vs-copy-btn[data-copied='true'] {
+    border-color: #34d399;
+    color: #34d399;
+  }
+</style>
