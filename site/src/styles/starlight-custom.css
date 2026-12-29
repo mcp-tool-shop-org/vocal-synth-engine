@@ -1,28 +1,71 @@
-/* Emerald dark palette for Starlight */
-:root {
-  --sl-color-accent-low: #052e16;
+/* Vocal Synth — Slate Dark + Acoustic Emerald WCAG 2.1 AA+ tokens for Starlight Handbook */
+:root,
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #143529;
   --sl-color-accent: #34d399;
-  --sl-color-accent-high: #d1fae5;
-  --sl-color-white: #f0fdf4;
-  --sl-color-gray-1: #d1d5db;
-  --sl-color-gray-2: #9ca3af;
-  --sl-color-gray-3: #6b7280;
-  --sl-color-gray-4: #374151;
-  --sl-color-gray-5: #1f2937;
-  --sl-color-gray-6: #111827;
-  --sl-color-black: #030712;
+  --sl-color-accent-high: #a7f3d0;
+  --sl-color-text-invert: #052e16;
+
+  --sl-color-bg: #0f1215;
+  --sl-color-bg-nav: #0f1215;
+  --sl-color-bg-sidebar: #161a1e;
+  --sl-color-bg-inline-code: #1e2328;
+  --sl-color-hairline-light: #2d333b;
+  --sl-color-hairline: #2d333b;
+  --sl-color-hairline-shade: #20252b;
+
+  --sl-color-white: #eff1f4;
+  --sl-color-gray-1: #dfe2e7;
+  --sl-color-gray-2: #b9bec6;
+  --sl-color-gray-3: #a8abb0;
+  --sl-color-gray-4: #4b535e;
+  --sl-color-gray-5: #2d333b;
+  --sl-color-gray-6: #161a1e;
+  --sl-color-black: #0f1215;
+
+  --sl-badge-default-bg: #143529;
+  --sl-badge-default-border: #34d399;
+  --sl-badge-default-text: #a7f3d0;
+
+  --ec-codeBg: #1e2328;
+  --ec-brdCol: #2d333b;
+  --ec-brdRad: 8px;
 }
 
-[data-theme='light'] {
+:root[data-theme='light'] {
   --sl-color-accent-low: #d1fae5;
-  --sl-color-accent: #059669;
-  --sl-color-accent-high: #052e16;
-  --sl-color-white: #030712;
-  --sl-color-gray-1: #1f2937;
-  --sl-color-gray-2: #374151;
-  --sl-color-gray-3: #6b7280;
-  --sl-color-gray-4: #9ca3af;
-  --sl-color-gray-5: #d1d5db;
-  --sl-color-gray-6: #f0fdf4;
-  --sl-color-black: #f0fdf4;
+  --sl-color-accent: #047857;
+  --sl-color-accent-high: #065f46;
+  --sl-color-text-invert: #ffffff;
+}
+
+/* Responsive instrument-grade tables across Reference, Deployment & Troubleshooting */
+.sl-markdown-content table {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  background: var(--sl-color-bg-sidebar);
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-markdown-content thead th {
+  background: var(--sl-color-bg-inline-code);
+  border-bottom: 1px solid var(--sl-color-hairline);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+.sl-markdown-content td,
+.sl-markdown-content th {
+  border-color: var(--sl-color-hairline-shade);
+  padding: 0.55rem 0.75rem;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border: 1px solid var(--sl-color-hairline-shade);
+  border-radius: 4px;
 }

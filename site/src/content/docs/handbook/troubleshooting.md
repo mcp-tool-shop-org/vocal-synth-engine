@@ -176,5 +176,5 @@ node dist/server/index.prod.js | pino-pretty
 
 ## See also
 
-- [API Reference](/handbook/reference/) — endpoint contract.
-- [Deployment](/handbook/deployment/) — env vars, health checks, graceful shutdown.
+- [API Reference](/vocal-synth-engine/handbook/reference/) — endpoint contract.
+- [Deployment](/vocal-synth-engine/handbook/deployment/) — env vars, health checks, graceful shutdown.

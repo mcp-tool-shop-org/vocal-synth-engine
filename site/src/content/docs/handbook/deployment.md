@@ -168,5 +168,5 @@ If you skip the volume, every redeploy / machine restart loses saved renders. Th
 
 ## See also
 
-- [API Reference](/handbook/reference/) — REST + WebSocket contract.
-- [Troubleshooting](/handbook/troubleshooting/) — error codes returned by the server and what to do about them.
+- [API Reference](/vocal-synth-engine/handbook/reference/) — REST + WebSocket contract.
+- [Troubleshooting](/vocal-synth-engine/handbook/troubleshooting/) — error codes returned by the server and what to do about them.

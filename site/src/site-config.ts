@@ -6,17 +6,18 @@ export const config: SiteConfig = {
   logoBadge: 'VS',
   brandName: 'Vocal Synth Engine',
   repoUrl: 'https://github.com/mcp-tool-shop-org/vocal-synth-engine',
+  npmUrl: 'https://www.npmjs.com/package/@mcptoolshop/vocal-synth-engine',
   footerText: 'MIT Licensed — built by <a href="https://github.com/mcp-tool-shop-org" style="color:var(--color-muted);text-decoration:underline">mcp-tool-shop-org</a>',
 
   hero: {
-    badge: 'Open source',
+    badge: 'Additive Synthesis · 15 Voice Presets · WebAudio',
     headline: 'Vocal Synth Engine.',
     headlineAccent: 'Sing with code.',
     description: 'A deterministic vocal instrument engine. Render singing voices from score data using additive synthesis, 15 voice presets, and real-time WebSocket streaming. Play live, jam with others, or render to WAV.',
-    primaryCta: { href: '#quick-start', label: 'Get started' },
-    secondaryCta: { href: 'handbook/', label: 'Handbook' },
+    primaryCta: { href: '#vowel-instrument', label: 'Play Vowel Instrument' },
+    secondaryCta: { href: 'handbook/', label: 'Read the Handbook' },
     previews: [
-      { label: 'Clone', code: 'git clone https://github.com/mcp-tool-shop-org/vocal-synth-engine.git' },
+      { label: 'Install', code: 'npm install @mcptoolshop/vocal-synth-engine' },
       { label: 'Run', code: 'npm ci && npm run dev' },
       { label: 'Open', code: 'http://localhost:4321  # cockpit UI' },
     ],

@@ -162,6 +162,6 @@ curl -X POST http://localhost:3000/api/render \
 
 ## See also
 
-- [API Reference](/handbook/reference/) — REST endpoint that consumes this shape.
-- [CLI Reference](/handbook/cli-reference/) — `play-score`, `compare`, `inspect` all accept this format.
-- [Voice Presets](/handbook/voice-presets/) — the `timbre` values valid for each preset.
+- [API Reference](/vocal-synth-engine/handbook/reference/) — REST endpoint that consumes this shape.
+- [CLI Reference](/vocal-synth-engine/handbook/cli-reference/) — `play-score`, `compare`, `inspect` all accept this format.
+- [Voice Presets](/vocal-synth-engine/handbook/voice-presets/) — the `timbre` values valid for each preset.
