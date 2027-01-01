@@ -235,3 +235,81 @@ describe('LiveSynthEngine polyphony shrink with active voice (E-020)', () => {
     expect(peak).toBeGreaterThan(0);
   });
 });
+
+describe('LiveSynthEngine release validation and NaN guard', () => {
+  let preset: LoadedVoicePreset;
+
+  beforeAll(async () => {
+    preset = await loadVoicePreset(PRESET_PATH);
+  });
+
+  it.each([NaN, Infinity, -Infinity, 0, -10])(
+    'noteOff rejects invalid releaseMs (%s) with RangeError and keeps audio finite',
+    (badReleaseMs) => {
+      const engine = new LiveSynthEngine(
+        { sampleRateHz: 48000, blockSize: 256, maxPolyphony: 2, defaultTimbre: 'AH', rngSeed: 11 },
+        preset,
+      );
+      engine.play();
+      engine.noteOn({ noteId: 'n1', midi: 60, velocity: 0.7, breathiness: 0.0 });
+      engine.render();
+
+      expect(() => engine.noteOff('n1', badReleaseMs)).toThrow(RangeError);
+
+      // Voice remains valid and produces finite audio (never poisoned into NaN).
+      const block = engine.render();
+      for (let i = 0; i < block.length; i++) {
+        expect(Number.isFinite(block[i])).toBe(true);
+      }
+      const telemetry = engine.getTelemetryAndReset();
+      expect(telemetry.outputNaNCount).toBe(0);
+
+      // Valid noteOff still releases cleanly afterward.
+      engine.noteOff('n1', 10);
+      for (let i = 0; i < 10; i++) engine.render();
+      expect(engine.activeVoiceCount).toBe(0);
+    },
+  );
+
+  it.each([NaN, Infinity, -Infinity, 0, -0.5])(
+    'render() and voice stealing never enter NaN or stick active if releaseDurationSec is corrupted (%s)',
+    (corruptReleaseSec) => {
+      const engine = new LiveSynthEngine(
+        { sampleRateHz: 48000, blockSize: 256, maxPolyphony: 2, defaultTimbre: 'AH', rngSeed: 13 },
+        preset,
+      );
+      engine.play();
+      engine.noteOn({ noteId: 'a', midi: 60, velocity: 0.7, breathiness: 0.0 });
+      engine.noteOn({ noteId: 'b', midi: 64, velocity: 0.7, breathiness: 0.0 });
+      engine.render();
+
+      // Simulate corrupted internal releaseDurationSec on active voice + sunset voice.
+      const internalVoices = (engine as any).voices as Array<any>;
+      engine.noteOff('a', 50);
+      engine.noteOff('b', 50);
+      internalVoices[0].releaseDurationSec = corruptReleaseSec;
+      internalVoices[1].releaseDurationSec = corruptReleaseSec;
+
+      // Shrink polyphony to exercise sunset-voice path with corrupted releaseDurationSec.
+      engine.updateConfig({ maxPolyphony: 1 });
+
+      // Trigger voice steal while remaining voice has corrupted releaseDurationSec.
+      const steal = engine.noteOn({ noteId: 'c', midi: 67, velocity: 0.6, breathiness: 0.0 });
+      expect(steal.stolen).toBe(true);
+
+      // Corrupt the newly-released voice too and render to verify clean release.
+      engine.noteOff('c', 50);
+      internalVoices[0].releaseDurationSec = corruptReleaseSec;
+
+      for (let i = 0; i < 4; i++) {
+        const buf = engine.render();
+        for (let j = 0; j < buf.length; j++) {
+          expect(Number.isFinite(buf[j])).toBe(true);
+        }
+      }
+      const telemetry = engine.getTelemetryAndReset();
+      expect(telemetry.outputNaNCount).toBe(0);
+      expect(engine.activeVoiceCount).toBe(0);
+    },
+  );
+});

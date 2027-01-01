@@ -1,8 +1,17 @@
 {
   "schema": "mcp-voice-engine.voicepreset",
   "version": "0.2.0",
-  "id": "vp_multi_timbre",
+  "id": "default-voice",
   "sampleRateHz": 48000,
+  "provenance": {
+    "origin": "synthetic-lab",
+    "source": "mcp-tool-shop-org/vocal-synth-engine (procedural lab vowel oscillator)",
+    "license": "MIT",
+    "consent": {
+      "status": "not-applicable-synthetic",
+      "notes": "Procedurally generated synthetic vowel preset; no human voice recording."
+    }
+  },
   "analysis": {
     "frameMs": 42.666666666666664,
     "hopMs": 10,
@@ -76,7 +85,6 @@
     }
   ],
   "integrity": {
-    "assetsHash": "sha256:pending",
-    "analysisHash": "sha256:pending"
+    "assetsHash": "sha256:4bd45ff9fa71aa965e1d8dee76265f894749c99164538a88040d821e1e490401"
   }
 }

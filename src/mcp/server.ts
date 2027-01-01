@@ -46,9 +46,10 @@ import {
   resolvePresetPath,
   listPresets,
   listPresetIds,
+  assertScoreDurationWithinCap,
 } from '../server/services/renderScoreToWav.js';
 import { phonemizeLyrics, textToPhonemes, syllabify } from '../phonemize/index.js';
-import { parseVocalScore } from '../types/score.js';
+import { validateVocalScore } from '../types/scoreSchema.js';
 
 /**
  * Version pulled from the package's APP_VERSION env (set in production) or
@@ -117,8 +118,10 @@ server.registerTool(
   },
   async ({ score, preset_id, deterministic, rng_seed }) => {
     try {
+      const validatedScore = validateVocalScore(score);
+      assertScoreDurationWithinCap(validatedScore);
       const result = await renderScoreToWav({
-        score,
+        score: validatedScore,
         config: {
           presetId: preset_id,
           deterministic,
@@ -135,6 +138,7 @@ server.registerTool(
       };
       return { content: [{ type: 'text' as const, text: JSON.stringify(payload) }] };
     } catch (err: any) {
+      const code = err?.code ?? (err instanceof z.ZodError ? 'INVALID_SCORE' : 'RENDER_FAILED');
       return {
         content: [
           {
@@ -142,9 +146,11 @@ server.registerTool(
             text: JSON.stringify({
               ok: false,
               error: {
-                code: err?.code ?? 'RENDER_FAILED',
+                code,
                 message: err?.message ?? String(err),
                 hint: err?.hint,
+                details: err?.details,
+                issues: err?.issues,
                 available_presets: err?.available,
               },
             }),
@@ -329,7 +335,7 @@ server.registerTool(
   },
   async ({ score }) => {
     try {
-      const parsed = parseVocalScore(JSON.stringify(score));
+      const parsed = validateVocalScore(score);
       const durationSec = parsed.notes.reduce(
         (acc, n) => Math.max(acc, n.startSec + n.durationSec),
         0,
@@ -405,6 +411,8 @@ server.registerTool(
         id: manifest.id,
         version: manifest.version,
         sampleRateHz: manifest.sampleRateHz,
+        ...(manifest.provenance ? { provenance: manifest.provenance } : {}),
+        ...(manifest.integrity ? { integrity: manifest.integrity } : {}),
         analysis: {
           f0Method: manifest.analysis.f0Method,
           maxHarmonics: manifest.analysis.maxHarmonics,

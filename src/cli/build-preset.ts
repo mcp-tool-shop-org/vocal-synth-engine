@@ -13,7 +13,7 @@
 import wavefile from 'wavefile';
 const { WaveFile } = wavefile;
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fft, applyHannWindow } from '../dsp/fft.js';
 import { findPitchYin } from '../dsp/pitch.js';
 import { computeAssetsHash } from '../preset/loader.js';
@@ -241,10 +241,11 @@ async function main() {
   const assetsHash = computeAssetsHash(assetEntries);
 
   // Build manifest
+  const presetId = basename(resolve(presetDir)) || 'vp_multi_timbre';
   const manifest = {
     schema: 'mcp-voice-engine.voicepreset' as const,
     version: '0.2.0',
-    id: 'vp_multi_timbre',
+    id: presetId,
     sampleRateHz: SR,
     analysis: {
       frameMs: (FFT_SIZE / SR) * 1000,

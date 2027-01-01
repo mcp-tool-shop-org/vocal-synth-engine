@@ -77,7 +77,7 @@ const LanesSchema = z.object({
 // the preset-loader's gating in src/preset/schema.ts so the two version
 // gates speak the same vocabulary. Optional at the field level for back-
 // compat with pre-TB-010 scores (treated as '1.0.0').
-const SCORE_FORMAT_VERSION_RE = /^\d+\.\d+\.\d+$/;
+export const SCORE_FORMAT_VERSION_RE = /^\d+\.\d+\.\d+$/;
 const SCORE_FORMAT_VERSION_DEFAULT = '1.0.0';
 
 /**
@@ -106,6 +106,27 @@ export const VocalScoreSchema = z.object({
 export type VocalScoreParsed = z.infer<typeof VocalScoreSchema>;
 
 /**
+ * Validate an already-parsed VocalScore value against VocalScoreSchema and
+ * enforce SUPPORTED_SCORE_VERSIONS. Use this at JS/RPC boundaries (such as
+ * MCP tool handlers) where input is already decoded from JSON so NaN,
+ * Infinity, and undefined are caught cleanly without JSON.stringify coercion.
+ */
+export function validateVocalScore(raw: unknown): VocalScoreParsed {
+  const parsed = VocalScoreSchema.parse(raw);
+  if (!SUPPORTED_SCORE_VERSIONS.includes(parsed.formatVersion)) {
+    const err: any = new Error(
+      `UNSUPPORTED_SCORE_VERSION: score formatVersion '${parsed.formatVersion}' is not supported by this build. ` +
+      `Supported: [${SUPPORTED_SCORE_VERSIONS.join(', ')}].`
+    );
+    err.code = 'UNSUPPORTED_SCORE_VERSION';
+    err.scoreVersion = parsed.formatVersion;
+    err.supportedVersions = SUPPORTED_SCORE_VERSIONS;
+    throw err;
+  }
+  return parsed;
+}
+
+/**
  * Parse + validate a score from raw JSON text. Throws a Zod validation error
  * with a list of field paths + reasons on invalid input. Use this in place of
  * `JSON.parse(content) as VocalScore` at trust boundaries.
@@ -120,16 +141,5 @@ export type VocalScoreParsed = z.infer<typeof VocalScoreSchema>;
  */
 export function parseVocalScore(jsonText: string): VocalScoreParsed {
   const raw = JSON.parse(jsonText);
-  const parsed = VocalScoreSchema.parse(raw);
-  if (!SUPPORTED_SCORE_VERSIONS.includes(parsed.formatVersion)) {
-    const err: any = new Error(
-      `UNSUPPORTED_SCORE_VERSION: score formatVersion '${parsed.formatVersion}' is not supported by this build. ` +
-      `Supported: [${SUPPORTED_SCORE_VERSIONS.join(', ')}].`
-    );
-    err.code = 'UNSUPPORTED_SCORE_VERSION';
-    err.scoreVersion = parsed.formatVersion;
-    err.supportedVersions = SUPPORTED_SCORE_VERSIONS;
-    throw err;
-  }
-  return parsed;
+  return validateVocalScore(raw);
 }

@@ -305,7 +305,10 @@ export class LiveSynthEngine {
             // In release: cost = remaining release time in samples (the audio
             // we're about to interrupt). Smaller = closer to end = cheaper.
             const relAgeSamples = this.currentSample - v.noteOffSample;
-            const totalRelSamples = v.releaseDurationSec * sr;
+            const relDur = Number.isFinite(v.releaseDurationSec) && v.releaseDurationSec > 0
+              ? v.releaseDurationSec
+              : 0;
+            const totalRelSamples = relDur * sr;
             const remainingSamples = Math.max(0, totalRelSamples - relAgeSamples);
             cost = remainingSamples;
           } else {
@@ -329,7 +332,10 @@ export class LiveSynthEngine {
         let env = ageSec < 0.01 ? ageSec / 0.01 : 1.0;
         if (voice.noteOffSample >= 0) {
           const relAge = (this.currentSample - voice.noteOffSample) / sr;
-          env *= Math.max(0, 1.0 - relAge / voice.releaseDurationSec);
+          const relDur = Number.isFinite(voice.releaseDurationSec) && voice.releaseDurationSec > 0
+            ? voice.releaseDurationSec
+            : 0;
+          env *= relDur > 0 ? Math.max(0, 1.0 - relAge / relDur) : 0;
         }
         voice.stealLastOutput = env * voice.velocity;
         const fadeSamples = Math.round(0.01 * sr); // 10ms
@@ -354,8 +360,13 @@ export class LiveSynthEngine {
     return { voiceIndex: voice.index, stolen };
   }
 
-  /** Release a note. releaseMs overrides the default 100ms. */
+  /** Release a note. releaseMs overrides the default 100ms (must be finite > 0). */
   noteOff(noteId: string, releaseMs?: number) {
+    if (releaseMs !== undefined && (!Number.isFinite(releaseMs) || releaseMs <= 0)) {
+      throw new RangeError(
+        `noteOff: releaseMs must be a finite number > 0, got ${releaseMs} (noteId="${noteId}")`
+      );
+    }
     const voice = this.voices.find(v => v.noteId === noteId && v.noteOffSample === -1);
     if (!voice) return; // already released or not found
 
@@ -570,15 +581,19 @@ export class LiveSynthEngine {
         let releaseEnv = 1.0;
         if (voice.noteOffSample >= 0) {
           const releaseAgeSec = (sampleIndex - voice.noteOffSample) / sr;
-          // Surface logic regressions if a refactor lands releaseAgeSec < 0.
-          if (releaseAgeSec < 0) {
+          const relDur = voice.releaseDurationSec;
+          // Guard invalid/non-finite/non-positive releaseDurationSec so a voice
+          // can never enter NaN and remain stuck active.
+          if (!Number.isFinite(relDur) || relDur <= 0) {
+            releaseEnv = 0;
+          } else if (releaseAgeSec < 0) {
             // Note-off scheduled in the future of this sample — still in
             // the held phase. Treat as full release env (no fade yet).
             releaseEnv = 1.0;
-          } else if (releaseAgeSec >= voice.releaseDurationSec) {
+          } else if (releaseAgeSec >= relDur) {
             releaseEnv = 0;
           } else {
-            releaseEnv = 1.0 - (releaseAgeSec / voice.releaseDurationSec);
+            releaseEnv = 1.0 - (releaseAgeSec / relDur);
           }
         }
 
@@ -694,12 +709,15 @@ export class LiveSynthEngine {
           let releaseEnv = 1.0;
           if (voice.noteOffSample >= 0) {
             const releaseAgeSec = (sampleIndex - voice.noteOffSample) / sr;
-            if (releaseAgeSec < 0) {
+            const relDur = voice.releaseDurationSec;
+            if (!Number.isFinite(relDur) || relDur <= 0) {
+              releaseEnv = 0;
+            } else if (releaseAgeSec < 0) {
               releaseEnv = 1.0;
-            } else if (releaseAgeSec >= voice.releaseDurationSec) {
+            } else if (releaseAgeSec >= relDur) {
               releaseEnv = 0;
             } else {
-              releaseEnv = 1.0 - (releaseAgeSec / voice.releaseDurationSec);
+              releaseEnv = 1.0 - (releaseAgeSec / relDur);
             }
           }
 
