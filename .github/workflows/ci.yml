@@ -24,6 +24,7 @@ on:
       - 'lib/**'
       - 'tests/**'
       - '.github/workflows/**'
+      - 'scripts/dogfood-smoke.sh'
       # cockpit-tests installs and runs apps/cockpit (npm ci, Playwright), so its
       # manifests, lockfile and sources decide that job's result.
       - 'apps/cockpit/**'
@@ -154,6 +155,20 @@ jobs:
 
       - name: Build
         run: npm run build:server
+
+      - name: Exercise the dogfood smoke check and its failure path
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
+        run: |
+          bash scripts/dogfood-smoke.sh
+          # A missing preset directory produces a degraded JSON response.
+          report=$(mktemp)
+          if GITHUB_OUTPUT="$report" PRESET_DIR="$(mktemp -d)" bash scripts/dogfood-smoke.sh; then
+            echo "::error::A degraded presets endpoint passed the smoke gate"
+            exit 1
+          fi
+          grep -Fx 'health_status=pass' "$report"
+          grep -Fx 'presets_status=fail' "$report"
+          grep -Fx 'verdict=fail' "$report"
 
       - name: Security audit (root dev+prod, cockpit, site)
         # Fail on high/critical across root (including devDependencies so
