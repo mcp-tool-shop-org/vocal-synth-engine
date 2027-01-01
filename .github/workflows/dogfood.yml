@@ -16,6 +16,7 @@ on:
       - "src/**"
       - "package.json"
       - ".github/workflows/dogfood.yml"
+      - "scripts/dogfood-smoke.sh"
   workflow_dispatch:
 
 concurrency:
@@ -44,71 +45,9 @@ jobs:
 
       - name: Run scenario
         id: scenario
-        shell: bash --noprofile --norc {0}
-        run: |
-          set +e
-          # Start the server in background
-          node dist/server/index.prod.js &
-          SERVER_PID=$!
-
-          # Wait for server to be ready
-          START_OK=fail
-          for i in $(seq 1 20); do
-            if curl -sf http://localhost:4321/api/health > /dev/null 2>&1; then
-              START_OK=pass
-              break
-            fi
-            sleep 1
-          done
-          echo "start_status=$START_OK" >> "$GITHUB_OUTPUT"
-
-          # Health check
-          HEALTH_OK=fail
-          if [ "$START_OK" = "pass" ]; then
-            curl -sf http://localhost:4321/api/health | tee /tmp/health.json
-            if jq -e '.ok == true' /tmp/health.json > /dev/null 2>&1; then
-              HEALTH_OK=pass
-            fi
-          fi
-          echo "health_status=$HEALTH_OK" >> "$GITHUB_OUTPUT"
-
-          # Presets check
-          PRESETS_OK=fail
-          if [ "$START_OK" = "pass" ]; then
-            curl -sf http://localhost:4321/api/presets 2>&1 | tee /tmp/presets.json
-            if [ -s /tmp/presets.json ]; then
-              PRESETS_OK=pass
-            fi
-          fi
-          echo "presets_status=$PRESETS_OK" >> "$GITHUB_OUTPUT"
-
-          # Verify output
-          # S-018: public /api/health response trimmed to {ok, version, uptimeSec};
-          # full details now live behind requireAuth at /api/health/detailed.
-          # The verify check only asserts the trimmed public shape.
-          VERIFY_OK=fail
-          if [ "$HEALTH_OK" = "pass" ] && jq -e '.ok and .version and (.uptimeSec | type == "number")' /tmp/health.json > /dev/null 2>&1; then
-            VERIFY_OK=pass
-          fi
-          echo "verify_status=$VERIFY_OK" >> "$GITHUB_OUTPUT"
-
-          # Stop server
-          kill $SERVER_PID 2>/dev/null || true
-
-      # --- Verdict ---
-
-      - name: Determine overall verdict
-        id: verdict
-        run: |
-          S="${{ steps.scenario.outputs.start_status }}"
-          H="${{ steps.scenario.outputs.health_status }}"
-          P="${{ steps.scenario.outputs.presets_status }}"
-          V="${{ steps.scenario.outputs.verify_status }}"
-          if [ "$S" = "pass" ] && [ "$H" = "pass" ] && [ "$P" = "pass" ] && [ "$V" = "pass" ]; then
-            echo "verdict=pass" >> "$GITHUB_OUTPUT"
-          else
-            echo "verdict=fail" >> "$GITHUB_OUTPUT"
-          fi
+        # Preserve the failure report for dispatch before enforcing the outcome.
+        continue-on-error: true
+        run: bash scripts/dogfood-smoke.sh
 
       # --- Build + dispatch ---
 
@@ -177,7 +116,7 @@ jobs:
           sed -i "s|STARTED_PLACEHOLDER|${{ github.event.head_commit.timestamp || github.event.repository.pushed_at }}|g" /tmp/submission.json
           sed -i "s|FINISHED_PLACEHOLDER|${FINISHED_AT}|g" /tmp/submission.json
           sed -i "s|vocal-synth-engine-RUN_ID-ATTEMPT|vocal-synth-engine-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}|g" /tmp/submission.json
-          sed -i "s|VERDICT_PLACEHOLDER|${{ steps.verdict.outputs.verdict }}|g" /tmp/submission.json
+          sed -i "s|VERDICT_PLACEHOLDER|${{ steps.scenario.outputs.verdict }}|g" /tmp/submission.json
           sed -i "s|START_STATUS|${{ steps.scenario.outputs.start_status }}|g" /tmp/submission.json
           sed -i "s|HEALTH_STATUS|${{ steps.scenario.outputs.health_status }}|g" /tmp/submission.json
           sed -i "s|PRESETS_STATUS|${{ steps.scenario.outputs.presets_status }}|g" /tmp/submission.json
@@ -216,3 +155,9 @@ jobs:
           fi
 
           echo "Dispatched $RUN_ID to dogfood-labs"
+
+      - name: Enforce smoke result independently of report delivery
+        if: "!cancelled() && (steps.scenario.outcome != 'success' || steps.scenario.outputs.verdict != 'pass')"
+        run: |
+          echo "::error::Server health and presets smoke check did not pass"
+          exit 1
