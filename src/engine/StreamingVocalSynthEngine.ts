@@ -73,6 +73,11 @@ interface AnnotatedNote {
  *  note-activation check inside render() so the cursor advances correctly. */
 const RELEASE_TAIL_SEC = 0.1;
 
+// The original one-pole smoothing coefficient and phoneme profiles were
+// tuned at 48 kHz. Keep their time constants and cutoff frequencies in Hz.
+const REFERENCE_RATE = 48000;
+const REFERENCE_ALPHA = 0.002;
+
 /** EB-005: sanity cap on maxPolyphony. Anything beyond this is almost
  *  certainly a unit-conversion bug (e.g. a millisecond value passed as a
  *  voice count). Bump deliberately if you really need more voices. */
@@ -116,6 +121,9 @@ export class StreamingVocalSynthEngine {
   private lastVowelBlend: TimbreBlendWeights | null = null;
   /** Smoothed harmonic suppression gain (prevents clicks on consonant→vowel) */
   private smoothedHarmonicGain: number = 1.0;
+  private readonly smoothingAlpha: number;
+  private readonly profileRateScale: number;
+  private voicePan?: Float64Array[];
 
   // ── Pre-allocated render buffers (E-011) ──
   // Per-render allocation was generating ~37 KB/block of garbage every ~5 ms
@@ -192,11 +200,15 @@ export class StreamingVocalSynthEngine {
 
     this.config = config;
     this.channels = config.channels ?? 1;
+    this.profileRateScale = REFERENCE_RATE / config.sampleRateHz;
+    this.smoothingAlpha = config.sampleRateHz === REFERENCE_RATE
+      ? REFERENCE_ALPHA
+      : -Math.expm1(Math.log1p(-REFERENCE_ALPHA) * this.profileRateScale);
     this.preset = preset;
     this.score = score;
     this.capacity = config.maxBlockSize ?? config.blockSize;
     this.voices = Array.from({ length: config.maxPolyphony }, (_, i) => ({
-      renderer: new MonophonicRenderer(preset, config.rngSeed + i),
+      renderer: new MonophonicRenderer(preset, config.rngSeed + i, undefined, config.sampleRateHz),
       activeNote: null,
       noteStartTime: 0,
       releaseEndTime: 0
@@ -229,6 +241,7 @@ export class StreamingVocalSynthEngine {
 
     // Allocate reusable per-voice render param buffers (E-011)
     this.voiceParams = this.voices.map(() => this.makeRenderParams(this.capacity));
+    if (this.channels === 2) this.voicePan = this.voices.map(() => new Float64Array(this.capacity));
     this.voiceOut = new Float32Array(this.capacity);
   }
 
@@ -255,6 +268,7 @@ export class StreamingVocalSynthEngine {
     while (newCap < n) newCap *= 2;
     this.capacity = newCap;
     this.voiceParams = this.voices.map(() => this.makeRenderParams(newCap));
+    if (this.channels === 2) this.voicePan = this.voices.map(() => new Float64Array(newCap));
     this.voiceOut = new Float32Array(newCap);
     this.growBuffersEventsAccum++;
     if (!this.warnedGrowBuffers) {
@@ -512,7 +526,7 @@ export class StreamingVocalSynthEngine {
         sumWeights = 1.0;
       }
 
-      const alpha = 0.002; // ~10ms smoothing at 48kHz
+      const alpha = this.smoothingAlpha;
       for (const id of Object.keys(this.preset.timbres)) {
         const normalizedTarget = sumWeights > 0 ? targetWeights[id] / sumWeights : (id === this.config.defaultTimbre ? 1.0 : 0.0);
         this.smoothedTimbreWeights[id] += alpha * (normalizedTarget - this.smoothedTimbreWeights[id]);
@@ -522,6 +536,8 @@ export class StreamingVocalSynthEngine {
       for (let vIdx = 0; vIdx < this.voices.length; vIdx++) {
         const voice = this.voices[vIdx];
         const params = this.voiceParams[vIdx];
+        // A voice can release or be reassigned before the block ends.
+        if (this.voicePan) this.voicePan[vIdx][i] = voice.activeNote?.pan ?? 0;
 
         if (voice.activeNote) {
           const note = voice.activeNote;
@@ -613,7 +629,7 @@ export class StreamingVocalSynthEngine {
               const envGain = consonantEnvelope(tRel, profile.envelopeKind);
               const strength = activePhoneme.strength ?? 1.0;
               params.consonantAmp[i] = profile.noiseLevel * envGain * strength;
-              params.consonantHpfCutoff[i] = profile.hpfNorm;
+              params.consonantHpfCutoff[i] = profile.hpfNorm * this.profileRateScale;
               this.smoothedHarmonicGain += alpha * (profile.harmonicGain - this.smoothedHarmonicGain);
             } else {
               params.consonantAmp[i] = 0;
@@ -682,13 +698,15 @@ export class StreamingVocalSynthEngine {
       // stereo, gL = cos((pan+1)·PI/4), gR = sin((pan+1)·PI/4) which gives
       // -3 dB center, 0 dB hard left/right, no level dip at the centre
       // (constant-power law, the standard mixing-console / DAW choice).
-      const voiceNote = this.voices[vIdx].activeNote;
-      const pan = voiceNote?.pan ?? 0;
-      if (this.channels === 2) {
-        const theta = (pan + 1) * Math.PI * 0.25;
-        const gL = Math.cos(theta);
-        const gR = Math.sin(theta);
+      if (this.voicePan) {
+        const pan = this.voicePan[vIdx];
+        let gL = 0, gR = 0;
         for (let i = 0; i < numSamples; i++) {
+          if (i === 0 || pan[i] !== pan[i - 1]) {
+            const theta = (pan[i] + 1) * Math.PI * 0.25;
+            gL = Math.cos(theta);
+            gR = Math.sin(theta);
+          }
           const s = view[i];
           out[i * 2] += s * gL;
           out[i * 2 + 1] += s * gR;

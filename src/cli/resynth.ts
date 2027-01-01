@@ -8,8 +8,7 @@
  * Standalone additive-synthesis renderer (does NOT use the streaming engine).
  * Useful for spot-checking a preset's harmonic envelope without a full score.
  */
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav } from '../dsp/wav.js';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { loadVoicePreset } from '../preset/loader.js';
@@ -141,9 +140,7 @@ async function main() {
     for (let i = 0; i < numSamples; i++) outBuffer[i] /= maxVal;
   }
 
-  const wav = new WaveFile();
-  wav.fromScratch(1, sampleRate, '32f', outBuffer);
-  await writeFile(resolve(outWav), wav.toBuffer());
+  await writeFile(resolve(outWav), encodeFloatWav(outBuffer, sampleRate, 1));
 
   // TB-008: the previous version unconditionally wrote a
   // `<out>_telemetry.json` file whose contents were labelled `_MOCK` — every

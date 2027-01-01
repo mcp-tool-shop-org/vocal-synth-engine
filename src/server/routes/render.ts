@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { wavOptions } from '../../dsp/wav.js';
 import { getRenderQueue, type RenderJobEvent } from '../services/renderQueue.js';
 import { saveLastRender, RenderBudgetError } from '../storage/renderStore.js';
 import { validateBody } from '../middleware/validate.js';
@@ -26,6 +27,7 @@ const vocalNoteSchema = z
     durationSec: z.number().finite().min(0.001).max(3600),
     midi: z.number().int().min(0).max(127),
     velocity: z.number().finite().min(0).max(1).optional(),
+    pan: z.number().finite().min(-1).max(1).optional(),
     timbre: z.string().min(1).max(64).optional(),
     vibrato: z
       .object({
@@ -85,6 +87,7 @@ const scoreSchema = z
 const configSchema = z
   .object({
     presetId: presetIdSchema.optional(),
+    ...wavOptions.shape,
     blockSize: z
       .number()
       .int()
