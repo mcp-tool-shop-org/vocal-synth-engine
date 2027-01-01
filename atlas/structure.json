@@ -25,11 +25,11 @@
           "path": ".github/pull_request_template.md"
         },
         {
-          "hash": "3c26b6490f7d0dc852a3a8a222fcd17b63807048783ce74256a15fddd1eda062",
+          "hash": "dc95b92ffb6605842800e776a4c88b7dd5c4856443923f96c57ba02717edaf5f",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "8fa82c0b2007dce87f4154986f5ccc706e3512864df31e7389c8b3407d01fc04",
+          "hash": "21d3db014003002f60896ae81dcf3723fc89154ec3c782e74395ceda200c3d5f",
           "path": ".github/workflows/dogfood.yml"
         },
         {
@@ -1231,7 +1231,7 @@
           "path": "out.wav"
         },
         {
-          "hash": "862846d6f67470784e6db20388f30fef0cc3bc44bdad01e330fd98e213eba3a7",
+          "hash": "d7b9596d73ee551773e00d187fa3470a2a354c3c84891cc3dcb0ec9f5cefa0d1",
           "path": "package-lock.json"
         },
         {
@@ -1343,6 +1343,10 @@
           "hash": "72274ba994be43221d1b23573c7c3447d13c4863514c2d176aa3a5224d85c0ac",
           "path": "scripts/bench-gate.mjs",
           "sequences": []
+        },
+        {
+          "hash": "d13364ebc5633c24e895dafd0fedbc8f26e5f0527cb5847eece386e8005beca8",
+          "path": "scripts/dogfood-smoke.sh"
         },
         {
           "hash": "c710d3c8478f8bf6ab116e54788f8c7676081a8276b7e423c21227627b648749",
@@ -2035,10 +2039,10 @@
       "unresolvedSites": 0
     },
     {
-      "dynamicReads": 4,
+      "dynamicReads": 5,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
-      "dynamicWrites": 0,
+      "dynamicWrites": 1,
       "entryPoints": [
         "src/cli/analyze.ts",
         "src/cli/build-preset.ts",
@@ -2404,31 +2408,33 @@
           ]
         },
         {
-          "hash": "3333082fe13bae75389bbae469ff781a4e8c56fbee3dff2d8ae6b80dc3f852ba",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 11,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
-          "importsFiles": [
+          "hash": "e505ee47c2f458657bec956d0691ebfcfbab33aebc5a1c5f0050506240eb3fa5",
+          "importOrder": [
+            "src/dsp/wav.ts",
             "src/cli/_runner.ts"
           ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
+          "importsFiles": [
+            "src/cli/_runner.ts",
+            "src/dsp/wav.ts"
           ],
-          "path": "src/cli/gen-vowel-wav.ts"
+          "path": "src/cli/gen-vowel-wav.ts",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 143,
+                  "name": "encodeFloatWav",
+                  "target": {
+                    "file": "src/dsp/wav.ts"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "main"
+            }
+          ]
         },
         {
           "failurePaths": [
@@ -2609,35 +2615,22 @@
             {
               "in": "main",
               "kind": "throw",
-              "line": 52
+              "line": 61
             },
             {
               "in": "main",
               "kind": "catch",
-              "line": 65
+              "line": 74
             },
             {
               "in": "main",
               "kind": "throw",
-              "line": 68
+              "line": 77
             }
           ],
-          "hash": "524cb6ac0a30dbbe11734fa99e8216d4afd55dae72e7c73f9edb498e148fad02",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 11,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
+          "hash": "e4135e4bd695bf5757c40682d2d677dc4c8670c1ebacd34b022055881bab6445",
           "importOrder": [
+            "src/dsp/wav.ts",
             "src/preset/loader.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/types/score.ts",
@@ -2645,47 +2638,63 @@
           ],
           "importsFiles": [
             "src/cli/_runner.ts",
+            "src/dsp/wav.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/preset/loader.ts",
             "src/types/score.ts"
-          ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
           ],
           "path": "src/cli/play-score.ts",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 42,
+                  "line": 43,
                   "name": "parseCommonFlags",
                   "target": {
                     "file": "src/cli/_runner.ts"
                   }
                 },
                 {
-                  "line": 57,
+                  "line": 55,
+                  "name": "parse",
+                  "target": {
+                    "file": "src/dsp/wav.ts"
+                  }
+                },
+                {
+                  "line": 66,
                   "name": "loadVoicePreset",
                   "target": {
                     "file": "src/preset/loader.ts"
                   }
                 },
                 {
-                  "line": 64,
+                  "line": 73,
                   "name": "parseVocalScore",
                   "target": {
                     "file": "src/types/score.ts"
                   }
                 },
                 {
-                  "line": 110,
+                  "line": 120,
                   "name": "render",
                   "receiver": "StreamingVocalSynthEngine",
                   "target": {
                     "file": "src/engine/StreamingVocalSynthEngine.ts"
+                  }
+                },
+                {
+                  "line": 135,
+                  "name": "normalizeAndMeasure",
+                  "target": {
+                    "file": "src/dsp/wav.ts"
+                  }
+                },
+                {
+                  "line": 140,
+                  "name": "encodeFloatWav",
+                  "target": {
+                    "file": "src/dsp/wav.ts"
                   }
                 }
               ],
@@ -2726,69 +2735,58 @@
             {
               "in": "main",
               "kind": "throw",
-              "line": 67
+              "line": 66
             },
             {
               "in": "main",
               "kind": "throw",
-              "line": 77
+              "line": 76
             },
             {
               "in": "main",
               "kind": "throw",
-              "line": 81
+              "line": 80
             },
             {
               "in": "main",
               "kind": "throw",
-              "line": 91
+              "line": 90
             }
           ],
-          "hash": "71c2a8bf318b7230e66a134e3f1840154a01d08192b5f6ac4b45ec6dc31fbe4e",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 11,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
+          "hash": "e187c04bf15bf8f091b13672c656222a6254f8e173634dd2fbd1cb5d0264d47f",
           "importOrder": [
+            "src/dsp/wav.ts",
             "src/preset/loader.ts",
             "src/cli/_runner.ts"
           ],
           "importsFiles": [
             "src/cli/_runner.ts",
+            "src/dsp/wav.ts",
             "src/preset/loader.ts"
-          ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
           ],
           "path": "src/cli/resynth.ts",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 73,
+                  "line": 72,
                   "name": "parseFiniteNumber",
                   "target": {
                     "file": "src/cli/_runner.ts"
                   }
                 },
                 {
-                  "line": 84,
+                  "line": 83,
                   "name": "loadVoicePreset",
                   "target": {
                     "file": "src/preset/loader.ts"
+                  }
+                },
+                {
+                  "line": 143,
+                  "name": "encodeFloatWav",
+                  "target": {
+                    "file": "src/dsp/wav.ts"
                   }
                 }
               ],
@@ -2982,6 +2980,62 @@
           "path": "src/dsp/pitch.ts"
         },
         {
+          "exports": [
+            "encodeFloatWav",
+            "normalizeAndMeasure"
+          ],
+          "failurePaths": [
+            {
+              "in": "encodeFloatWav",
+              "kind": "throw",
+              "line": 35
+            },
+            {
+              "in": "encodeFloatWav",
+              "kind": "throw",
+              "line": 38
+            }
+          ],
+          "hash": "0ac23c0efe58ba8dcce35364cde74b36f5686be382db00f52ef2a18fa1cfcfe5",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/wavefile",
+              "specifier": "wavefile",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "z"
+                }
+              ],
+              "purl": "pkg:npm/zod",
+              "specifier": "zod",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/wavefile"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/zod"
+            }
+          ],
+          "path": "src/dsp/wav.ts"
+        },
+        {
           "failurePaths": [
             {
               "in": "validateNoteOnParams",
@@ -3089,7 +3143,7 @@
               "line": 498
             }
           ],
-          "hash": "29affc14f9fa57da6c81a1e8e9f66361261a6a53a90d6344ae8e615d83c2a99c",
+          "hash": "20c491a1d4ae710003576cff1dd1b0337a64d8140944aafd9bb4722273d5b284",
           "importOrder": [
             "src/preset/schema.ts",
             "src/engine/renderer.ts",
@@ -3107,65 +3161,65 @@
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 141
+              "line": 149
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 144
+              "line": 152
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 150
+              "line": 158
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 155
+              "line": 163
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 161
+              "line": 169
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 168
+              "line": 176
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 175
+              "line": 183
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 182
+              "line": 190
             },
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 187
+              "line": 195
             },
             {
               "in": "render",
               "kind": "throw",
-              "line": 370
+              "line": 384
             },
             {
               "in": "render",
               "kind": "throw",
-              "line": 378
+              "line": 392
             },
             {
               "in": "seek",
               "kind": "throw",
-              "line": 743
+              "line": 761
             }
           ],
-          "hash": "b4e94771afe08ff0c659f3124f7cbd765a56968b9d27b998e43ac06a760e7d36",
+          "hash": "49c6c03918d203690f86a1e58c4c222ca85e50bf02583ca092ab6836ae65dd69",
           "importOrder": [
             "src/types/score.ts",
             "src/preset/schema.ts",
@@ -3190,7 +3244,7 @@
             "getConsonantProfile",
             "isKnownConsonantKind"
           ],
-          "hash": "a1a049ef7e1019067fc5a0faa4d0e63d05b10864887262041584eef6018de382",
+          "hash": "c24480132ab2a9f37a6d228d225526ee5879e6a1f4fc3a3778128973c8b35873",
           "path": "src/engine/consonantProfiles.ts"
         },
         {
@@ -3213,7 +3267,14 @@
           "path": "src/engine/curves.ts"
         },
         {
-          "hash": "0ef41f0b119c568ee29b2baa33c07bbdbfc54439cbd2a6b978b7389c1e30555b",
+          "failurePaths": [
+            {
+              "in": "constructor",
+              "kind": "throw",
+              "line": 68
+            }
+          ],
+          "hash": "78f6693fa583b908f6d5579ac8253e7039289ce4769aea9a1a7cd5ebd320e4a2",
           "importOrder": [
             "src/preset/schema.ts",
             "src/engine/curves.ts"
@@ -4456,54 +4517,54 @@
           "failurePaths": [
             {
               "kind": "throw",
-              "line": 123
+              "line": 126
             },
             {
               "kind": "catch",
-              "line": 142
+              "line": 145
             },
             {
               "kind": "throw",
-              "line": 144
+              "line": 147
             },
             {
               "kind": "throw",
-              "line": 150
+              "line": 153
             },
             {
               "kind": "throw",
-              "line": 152
+              "line": 155
             },
             {
               "kind": "catch",
-              "line": 176
+              "line": 179
             },
             {
               "kind": "throw",
-              "line": 240
+              "line": 243
             },
             {
               "kind": "throw",
-              "line": 247
+              "line": 250
             },
             {
               "kind": "catch",
-              "line": 252
+              "line": 255
             },
             {
               "kind": "throw",
-              "line": 265
+              "line": 268
             },
             {
               "kind": "throw",
-              "line": 272
+              "line": 275
             },
             {
               "kind": "catch",
-              "line": 277
+              "line": 280
             }
           ],
-          "hash": "6f32b26389f7c3d097db51f674dd70dfdfab1f9e07c5f1c699e5292a583f8e7c",
+          "hash": "863d012a53ea9eef1919f21d02cb071b28ae2fb91325e6645fb98dd5851fba15",
           "importNames": [
             {
               "form": "import",
@@ -4531,12 +4592,14 @@
             }
           ],
           "importOrder": [
+            "src/dsp/wav.ts",
             "src/server/services/renderQueue.ts",
             "src/server/storage/renderStore.ts",
             "src/server/middleware/validate.ts",
             "src/server/middleware/errorHandler.ts"
           ],
           "importsFiles": [
+            "src/dsp/wav.ts",
             "src/server/middleware/errorHandler.ts",
             "src/server/middleware/validate.ts",
             "src/server/services/renderQueue.ts",
@@ -4753,20 +4816,20 @@
             {
               "in": "init",
               "kind": "catch",
-              "line": 110
+              "line": 109
             },
             {
               "in": "handleParamUpdate",
               "kind": "catch",
-              "line": 349
+              "line": 348
             },
             {
               "in": "handleRecordStop",
               "kind": "catch",
-              "line": 497
+              "line": 494
             }
           ],
-          "hash": "77fbcabd0ce1eb2998e88b479b0baf80405cd76cf3d7302a4d4e0d50b4d3238d",
+          "hash": "a035e38dab35bab9d2a58f17283eb0c5eed2c1a80f544d725280605d7fda0adf",
           "importNames": [
             {
               "form": "import",
@@ -4780,18 +4843,6 @@
               "purl": "pkg:npm/ws",
               "specifier": "ws",
               "typeOnly": true
-            },
-            {
-              "form": "import",
-              "line": 29,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
             }
           ],
           "importOrder": [
@@ -4801,9 +4852,11 @@
             "src/server/services/renderScoreToWav.ts",
             "src/types/live.ts",
             "src/server/storage/renderStore.ts",
-            "src/server/util/gitCommit.ts"
+            "src/server/util/gitCommit.ts",
+            "src/dsp/wav.ts"
           ],
           "importsFiles": [
+            "src/dsp/wav.ts",
             "src/engine/LiveSynthEngine.ts",
             "src/preset/loader.ts",
             "src/preset/schema.ts",
@@ -4815,10 +4868,6 @@
           "packages": [
             {
               "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            },
-            {
-              "manifest": "package.json",
               "purl": "pkg:npm/ws"
             }
           ],
@@ -4828,40 +4877,22 @@
           "exports": [
             "exportEventTapeToWav"
           ],
-          "hash": "24f0770ad512d0612e7ef4e6e100f2938eda1641959c066f011b1a096fe04cca",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 11,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
+          "hash": "97e20266276154c5740ed6893d2971a3b7e3dba054d05869686ead8dda309dd0",
           "importOrder": [
             "src/server/util/gitCommit.ts",
+            "src/dsp/wav.ts",
             "src/engine/LiveSynthEngine.ts",
             "src/preset/loader.ts",
             "src/server/services/renderScoreToWav.ts",
             "src/types/jam.ts"
           ],
           "importsFiles": [
+            "src/dsp/wav.ts",
             "src/engine/LiveSynthEngine.ts",
             "src/preset/loader.ts",
             "src/server/services/renderScoreToWav.ts",
             "src/server/util/gitCommit.ts",
             "src/types/jam.ts"
-          ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
           ],
           "path": "src/server/services/jamExport.ts"
         },
@@ -4873,40 +4904,27 @@
             {
               "in": "submit",
               "kind": "throw",
-              "line": 124
+              "line": 122
             },
             {
               "in": "submit",
               "kind": "throw",
-              "line": 133
+              "line": 131
             },
             {
               "in": "run",
               "kind": "catch",
-              "line": 237
+              "line": 235
             },
             {
               "in": "executeJob",
               "kind": "throw",
-              "line": 340
+              "line": 332
             }
           ],
-          "hash": "f9cca98070353287605493764f2b65903ae070435d0a266ed959d4fd941cc894",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 28,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
+          "hash": "4e9c480a7597f3995c8f14484f26e4f341c86b91f79148d0f75fb625e3d97496",
           "importOrder": [
+            "src/dsp/wav.ts",
             "src/preset/loader.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/server/util/gitCommit.ts",
@@ -4916,6 +4934,7 @@
             "src/server/util/metrics.ts"
           ],
           "importsFiles": [
+            "src/dsp/wav.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/phonemize/index.ts",
             "src/preset/loader.ts",
@@ -4923,12 +4942,6 @@
             "src/server/util/gitCommit.ts",
             "src/server/util/logger.ts",
             "src/server/util/metrics.ts"
-          ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
           ],
           "path": "src/server/services/renderQueue.ts"
         },
@@ -4939,7 +4952,8 @@
             "listPresetIds",
             "listPresets",
             "renderScoreToWav",
-            "resolvePresetPath"
+            "resolvePresetPath",
+            "scoreRenderConfig"
           ],
           "failurePaths": [
             {
@@ -4968,38 +4982,22 @@
               "line": 109
             }
           ],
-          "hash": "4378ecb6f9aa33c18fa6f9f01df05abf3a7d64fba81a827417d5011a4f8da6a6",
-          "importNames": [
-            {
-              "form": "import",
-              "line": 3,
-              "names": [
-                {
-                  "name": "default"
-                }
-              ],
-              "purl": "pkg:npm/wavefile",
-              "specifier": "wavefile",
-              "typeOnly": false
-            }
-          ],
+          "hash": "fd4f83aedb691a949a3634fae649be85ca2591078d386a54a8494ba10bf70216",
           "importOrder": [
             "src/server/util/gitCommit.ts",
+            "src/dsp/wav.ts",
+            "src/preset/schema.ts",
             "src/preset/loader.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/phonemize/index.ts"
           ],
           "importsFiles": [
+            "src/dsp/wav.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/phonemize/index.ts",
             "src/preset/loader.ts",
+            "src/preset/schema.ts",
             "src/server/util/gitCommit.ts"
-          ],
-          "packages": [
-            {
-              "manifest": "package.json",
-              "purl": "pkg:npm/wavefile"
-            }
           ],
           "path": "src/server/services/renderScoreToWav.ts"
         },
@@ -5376,11 +5374,11 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 20,
+          "reads": 19,
           "where": [
             "caller"
           ],
-          "writes": 5
+          "writes": 4
         },
         {
           "reads": 25,
@@ -5445,13 +5443,13 @@
           "writes": 0
         }
       ],
-      "outsideReads": 55,
-      "outsideWrites": 34,
+      "outsideReads": 54,
+      "outsideWrites": 33,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 25,
+      "testedBy": 26,
       "unresolvedSites": 0
     },
     {
@@ -6390,6 +6388,81 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "ce25d5ab46cc44069a7f2198e7709e0a0e5be87b8b83ba10d331d107b4fdba21",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "afterEach"
+                },
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "vi"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/wavefile",
+              "specifier": "wavefile",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/cli/_runner.ts",
+            "src/dsp/wav.ts",
+            "src/engine/LiveSynthEngine.ts",
+            "src/engine/renderer.ts",
+            "src/engine/StreamingVocalSynthEngine.ts",
+            "src/preset/schema.ts",
+            "src/server/services/renderQueue.ts",
+            "src/server/services/renderScoreToWav.ts",
+            "src/cli/play-score.ts"
+          ],
+          "importsFiles": [
+            "src/cli/_runner.ts",
+            "src/cli/play-score.ts",
+            "src/dsp/wav.ts",
+            "src/engine/LiveSynthEngine.ts",
+            "src/engine/StreamingVocalSynthEngine.ts",
+            "src/engine/renderer.ts",
+            "src/preset/schema.ts",
+            "src/server/services/renderQueue.ts",
+            "src/server/services/renderScoreToWav.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            },
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/wavefile"
+            }
+          ],
+          "path": "tests/renderer-output.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "8d673f89c4779b247ec050f317f67e87ee04e75c156e386abbab714134fd0e1b",
           "importNames": [
             {
@@ -6853,6 +6926,17 @@
           "dir": "",
           "job": "lint-and-test",
           "programs": [
+            "bash",
+            "echo",
+            "grep",
+            "mktemp"
+          ],
+          "step": "Exercise the dogfood smoke check and its failure path"
+        },
+        {
+          "dir": "",
+          "job": "lint-and-test",
+          "programs": [
             "npm"
           ],
           "step": "Security audit (root dev+prod, cockpit, site)"
@@ -7114,17 +7198,17 @@
         {
           "boundary": "scripts",
           "depth": 0,
-          "files": 1
+          "files": 2
         },
         {
           "boundary": "src",
           "depth": 0,
-          "files": 61
+          "files": 62
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 27
+          "files": 28
         },
         {
           "boundary": "site",
@@ -7189,6 +7273,11 @@
           "runKind": "executes"
         },
         {
+          "job": "lint-and-test",
+          "path": "scripts/dogfood-smoke.sh",
+          "runKind": "executes"
+        },
+        {
           "built": true,
           "directory": true,
           "job": "docker",
@@ -7212,6 +7301,12 @@
           "via": "docker build Dockerfile"
         },
         {
+          "job": "lint-and-test",
+          "path": "src/server/index.prod.ts",
+          "runKind": "executes",
+          "via": "scripts/dogfood-smoke.sh"
+        },
+        {
           "job": "bench-gate",
           "matched": true,
           "path": "tests/ci-docker-contract.test.ts",
@@ -7446,6 +7541,20 @@
           "job": "lint-and-test",
           "matched": true,
           "path": "tests/property-based.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "bench-gate",
+          "matched": true,
+          "path": "tests/renderer-output.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "lint-and-test",
+          "matched": true,
+          "path": "tests/renderer-output.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -7583,7 +7692,7 @@
           "via": "docker build Dockerfile"
         }
       ],
-      "runsCount": 36,
+      "runsCount": 38,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7600,7 +7709,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 26,
+          "files": 27,
           "job": "lint-and-test",
           "junit": true,
           "runner": "vitest",
@@ -7641,6 +7750,7 @@
             "package-lock.json",
             "package.json",
             "presets/**",
+            "scripts/dogfood-smoke.sh",
             "site/astro.config.mjs",
             "site/package-lock.json",
             "site/package.json",
@@ -7710,25 +7820,9 @@
           "dir": "",
           "job": "dogfood",
           "programs": [
-            "1",
-            "curl",
-            "echo",
-            "jq",
-            "kill",
-            "node",
-            "seq",
-            "sleep",
-            "tee"
+            "bash"
           ],
           "step": "Run scenario"
-        },
-        {
-          "dir": "",
-          "job": "dogfood",
-          "programs": [
-            "echo"
-          ],
-          "step": "Determine overall verdict"
         },
         {
           "dir": "",
@@ -7753,6 +7847,14 @@
             "jq"
           ],
           "step": "Dispatch to dogfood-labs"
+        },
+        {
+          "dir": "",
+          "job": "dogfood",
+          "programs": [
+            "echo"
+          ],
+          "step": "Enforce smoke result independently of report delivery"
         }
       ],
       "elsewhere": [],
@@ -7822,13 +7924,28 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 1
+        },
+        {
           "boundary": "src",
           "depth": 0,
-          "files": 61
+          "files": 62
         }
       ],
       "readers": [],
       "runs": [
+        {
+          "job": "dogfood",
+          "path": "scripts/dogfood-smoke.sh",
+          "runKind": "executes",
+          "when": {
+            "branches": [
+              "main"
+            ]
+          }
+        },
         {
           "built": true,
           "directory": true,
@@ -7847,6 +7964,7 @@
           "job": "dogfood",
           "path": "src/server/index.prod.ts",
           "runKind": "executes",
+          "via": "scripts/dogfood-smoke.sh",
           "when": {
             "branches": [
               "main"
@@ -7854,7 +7972,7 @@
           }
         }
       ],
-      "runsCount": 2,
+      "runsCount": 3,
       "secrets": [
         "DOGFOOD_TOKEN"
       ],
@@ -7878,6 +7996,7 @@
           "paths": [
             ".github/workflows/dogfood.yml",
             "package.json",
+            "scripts/dogfood-smoke.sh",
             "src/**"
           ]
         },
@@ -8255,12 +8374,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 61
+          "files": 62
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 27
+          "files": 28
         },
         {
           "boundary": "site",
@@ -8419,6 +8538,13 @@
         {
           "job": "verify",
           "matched": true,
+          "path": "tests/renderer-output.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
           "path": "tests/score-fixtures.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -8480,7 +8606,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 28,
+      "runsCount": 29,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -8507,7 +8633,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 26,
+          "files": 27,
           "job": "verify",
           "runner": "vitest",
           "step": "Test",
@@ -8618,7 +8744,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 46
+          "files": 47
         }
       ],
       "readers": [],
@@ -8707,7 +8833,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 15
+          "files": 16
         }
       ],
       "readers": [],
@@ -8875,7 +9001,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 2
+          "files": 3
         }
       ],
       "readers": [],
@@ -9001,7 +9127,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 11
+          "files": 12
         }
       ],
       "readers": [],
@@ -9043,7 +9169,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 4
+          "files": 5
         }
       ],
       "readers": [],
@@ -9146,8 +9272,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "040562080085c33a6c0b5d90966d4c72582d6769",
-    "tracked": 379
+    "commit": "6dabe4edc09a677117a53e270bbcf4b90fea2335",
+    "tracked": 382
   },
   "landings": [
     {
@@ -9523,7 +9649,7 @@
       "name": "ws",
       "purl": "pkg:npm/ws",
       "range": "^8.20.1",
-      "version": "8.23.1",
+      "version": "8.23.4",
       "versionFrom": "package-lock.json"
     },
     {
@@ -9713,7 +9839,7 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 31,
+  "testFiles": 32,
   "unassigned": [],
   "unseen": [
     {
