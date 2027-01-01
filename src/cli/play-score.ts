@@ -8,8 +8,7 @@
  * Uses StreamingVocalSynthEngine in 'exact' deterministic mode with a fixed
  * RNG seed (123456789) so the same inputs always produce byte-identical output.
  */
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav, normalizeAndMeasure, wavOptions } from '../dsp/wav.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -18,7 +17,7 @@ import { StreamingVocalSynthEngine, StreamingVocalSynthConfig } from '../engine/
 import { VocalScore, parseVocalScore } from '../types/score.js';
 import { runCli, parseCommonFlags, CliError } from './_runner.js';
 
-const USAGE = `Usage: npx tsx src/cli/play-score.ts <preset.json> <score.json> <out.wav> [--json]
+const USAGE = `Usage: npx tsx src/cli/play-score.ts <preset.json> <score.json> <out.wav> [options]
 
 Renders a score (notes[]) through a voice preset using the streaming engine
 in deterministic 'exact' mode (rngSeed=123456789, blockSize=1024,
@@ -33,18 +32,28 @@ maxAbsDelta, RTF, determinismHash) so a regression in the streaming engine
 is visible without a separate measurement pass.
 
 Options:
+  --sample-rate=HZ  Output rate in Hz, 8000 to 192000 (default: preset rate).
+  --channels=1|2    Mono (default) or interleaved stereo using note pan.
   --json        Emit a single JSON object to stdout in lieu of human banners.
                 Schema: { outWav, durationSec, peakDbfs, maxAbsDelta,
                           maxDeltaTimeSec, elapsedMs, rtf, determinismHash }
   -h, --help    Show this message and exit.`;
 
 async function main() {
-  const { help, json, positionals } = parseCommonFlags(process.argv.slice(2));
+  const { help, json, positionals: args } = parseCommonFlags(process.argv.slice(2));
   if (help) {
     console.log(USAGE);
     process.exit(0);
   }
-  if (positionals.length < 3) {
+  const format: { sampleRateHz?: number; channels?: number } = {};
+  const positionals: string[] = [];
+  for (const arg of args) {
+    if (arg.startsWith('--sample-rate=')) format.sampleRateHz = Number(arg.slice('--sample-rate='.length));
+    else if (arg.startsWith('--channels=')) format.channels = Number(arg.slice('--channels='.length));
+    else positionals.push(arg);
+  }
+  const { sampleRateHz, channels } = wavOptions.parse(format);
+  if (positionals.length !== 3) {
     const err: CliError = new Error(
       `expected 3 positional args (<preset.json> <score.json> <out.wav>), got ${positionals.length}`
     );
@@ -69,7 +78,8 @@ async function main() {
   }
 
   const config: StreamingVocalSynthConfig = {
-    sampleRateHz: preset.manifest.sampleRateHz,
+    sampleRateHz: sampleRateHz ?? preset.manifest.sampleRateHz,
+    channels,
     blockSize: 1024,
     presetPath: resolve(presetPath),
     deterministic: "exact",
@@ -88,7 +98,7 @@ async function main() {
   }
 
   const totalSamples = Math.ceil(maxTimeSec * config.sampleRateHz);
-  const outBuffer = new Float32Array(totalSamples);
+  const outBuffer = new Float32Array(totalSamples * engine.outputChannels);
   const totalBlocks = Math.ceil(totalSamples / config.blockSize);
 
   if (!json) {
@@ -108,7 +118,7 @@ async function main() {
   while (offset < totalSamples) {
     const blockSamples = Math.min(config.blockSize, totalSamples - offset);
     const block = engine.render(blockSamples);
-    outBuffer.set(block, offset);
+    outBuffer.set(block, offset * engine.outputChannels);
     offset += blockSamples;
     blockIdx++;
     if (!json && process.stdout.isTTY && blockIdx >= nextProgressBlock) {
@@ -120,40 +130,14 @@ async function main() {
   const elapsedMs = performance.now() - renderStart;
   if (!json && process.stdout.isTTY) process.stdout.write(`\r  Render: 100%\n`);
 
-  // Normalize
-  let peakRawVal = 0;
-  for (let i = 0; i < totalSamples; i++) {
-    if (Math.abs(outBuffer[i]) > peakRawVal) peakRawVal = Math.abs(outBuffer[i]);
-  }
-  if (peakRawVal > 0) {
-    for (let i = 0; i < totalSamples; i++) outBuffer[i] /= peakRawVal;
-  }
-
-  // TB-011: compute the same telemetry block test-score-render.ts already
-  // computes — durationSec, peakDbfs, maxAbsDelta (click detector), RTF,
-  // determinismHash — so the keeper CLI exposes the regression signal
-  // production users actually need.
+  // Duration and click positions count frames, independent of channel count.
   const durationSec = totalSamples / config.sampleRateHz;
-  // After normalization, peak is 1.0 (or 0 if silent). Report the PRE-norm
-  // peak in dBFS — that's the value an operator actually wants for clipping
-  // / headroom diagnosis.
-  const peakDbfs = peakRawVal > 0 ? 20 * Math.log10(peakRawVal) : -Infinity;
-  let maxAbsDelta = 0;
-  let maxDeltaIndex = 0;
-  for (let i = 1; i < totalSamples; i++) {
-    const delta = Math.abs(outBuffer[i] - outBuffer[i - 1]);
-    if (delta > maxAbsDelta) {
-      maxAbsDelta = delta;
-      maxDeltaIndex = i;
-    }
-  }
+  const { peakDbfs, maxAbsDelta, maxDeltaIndex } = normalizeAndMeasure(outBuffer, engine.outputChannels);
   const maxDeltaTimeSec = maxDeltaIndex / config.sampleRateHz;
   const rtf = (elapsedMs / 1000) / Math.max(1e-9, durationSec);
   const determinismHash = 'sha256:' + createHash('sha256').update(Buffer.from(outBuffer.buffer)).digest('hex');
 
-  const wav = new WaveFile();
-  wav.fromScratch(1, config.sampleRateHz, '32f', outBuffer);
-  await writeFile(resolve(outWav), wav.toBuffer());
+  await writeFile(resolve(outWav), encodeFloatWav(outBuffer, config.sampleRateHz, engine.outputChannels));
 
   if (json) {
     // Stable schema — document in CHANGELOG when fields change.

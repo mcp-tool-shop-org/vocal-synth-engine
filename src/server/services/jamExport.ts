@@ -8,8 +8,7 @@
 
 import { createHash } from 'node:crypto';
 import { getGitCommit } from '../util/gitCommit.js';
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav } from '../../dsp/wav.js';
 import { LiveSynthEngine } from '../../engine/LiveSynthEngine.js';
 import type { LiveEngineConfig } from '../../engine/LiveSynthEngine.js';
 import { loadVoicePreset } from '../../preset/loader.js';
@@ -146,9 +145,7 @@ export async function exportEventTapeToWav(tape: EventTape): Promise<ExportResul
   const peakDbfs = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
 
   // ── Encode WAV ─────────────────────────────────────────────────
-  const wav = new WaveFile();
-  wav.fromScratch(1, sampleRateHz, '32f', output);
-  const wavBytes = Buffer.from(wav.toBuffer());
+  const wavBytes = encodeFloatWav(output, sampleRateHz, 1);
 
   // ── Hashes + provenance ────────────────────────────────────────
   const eventTapeJson = JSON.stringify(tape);

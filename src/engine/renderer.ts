@@ -58,9 +58,17 @@ export class MonophonicRenderer implements BlockRenderer {
   /** Scratch buffer for streaming sample bytes into the hash. */
   private hashScratch: Buffer;
 
-  constructor(preset: LoadedVoicePreset, rngSeed: number = 123456789, noiseGamma: number = 1.6) {
+  constructor(
+    preset: LoadedVoicePreset,
+    rngSeed: number = 123456789,
+    noiseGamma: number = 1.6,
+    sampleRateHz: number = preset.manifest.sampleRateHz,
+  ) {
+    if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0) {
+      throw new RangeError('Renderer sampleRateHz must be finite and positive');
+    }
     this.preset = preset;
-    this.sampleRate = preset.manifest.sampleRateHz;
+    this.sampleRate = sampleRateHz;
     this.invSampleRate = 1.0 / this.sampleRate;
     this.rngState = { seed: rngSeed };
     this.noiseGamma = noiseGamma;

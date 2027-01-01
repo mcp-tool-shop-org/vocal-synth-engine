@@ -25,16 +25,14 @@
  */
 import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import wavefile from 'wavefile';
+import { encodeFloatWav, normalizeAndMeasure } from '../../dsp/wav.js';
 import { performance } from 'node:perf_hooks';
 import { createHash } from 'node:crypto';
 import { loadVoicePreset } from '../../preset/loader.js';
-import { StreamingVocalSynthEngine, StreamingVocalSynthConfig } from '../../engine/StreamingVocalSynthEngine.js';
+import { StreamingVocalSynthEngine } from '../../engine/StreamingVocalSynthEngine.js';
 import { getGitCommit } from '../util/gitCommit.js';
-import { resolvePresetPath } from './renderScoreToWav.js';
+import { resolvePresetPath, scoreRenderConfig } from './renderScoreToWav.js';
 import { getLogger } from '../util/logger.js';
-
-const { WaveFile } = wavefile;
 
 export interface RenderJobRequest {
   jobId?: string;
@@ -291,15 +289,7 @@ export class RenderQueue extends EventEmitter {
     const preset = await this.getPreset(presetId);
     const presetPath = resolvePresetPath(presetId);
 
-    const synthConfig: StreamingVocalSynthConfig = {
-      sampleRateHz: preset.manifest.sampleRateHz,
-      blockSize: config.blockSize || 1024,
-      presetPath,
-      deterministic: config.deterministic || 'exact',
-      rngSeed: config.rngSeed !== undefined ? config.rngSeed : 123456789,
-      defaultTimbre: config.defaultTimbre || Object.keys(preset.timbres)[0],
-      maxPolyphony: config.maxPolyphony || 4,
-    };
+    const synthConfig = scoreRenderConfig(config, preset, presetPath);
 
     const engine = new StreamingVocalSynthEngine(synthConfig, preset, score);
 
@@ -328,7 +318,9 @@ export class RenderQueue extends EventEmitter {
     const actualDurationSec = totalSamples / synthConfig.sampleRateHz;
     const totalBlocks = Math.max(1, Math.ceil(totalSamples / synthConfig.blockSize));
 
-    const outBuffer = new Float32Array(totalSamples);
+    // Progress, duration and offset count frames. The buffer is interleaved.
+    const channels = engine.outputChannels;
+    const outBuffer = new Float32Array(totalSamples * channels);
     const startTime = performance.now();
 
     let offset = 0;
@@ -341,7 +333,7 @@ export class RenderQueue extends EventEmitter {
       }
       const blockSamples = Math.min(synthConfig.blockSize, totalSamples - offset);
       const block = engine.render(blockSamples);
-      outBuffer.set(block, offset);
+      outBuffer.set(block, offset * channels);
       offset += blockSamples;
       blocksRendered++;
 
@@ -383,29 +375,8 @@ export class RenderQueue extends EventEmitter {
     const renderTimeMs = performance.now() - startTime;
     const rtf = actualDurationSec > 0 ? renderTimeMs / 1000 / actualDurationSec : 0;
 
-    let maxVal = 0;
-    for (let i = 0; i < totalSamples; i++) {
-      if (Math.abs(outBuffer[i]) > maxVal) maxVal = Math.abs(outBuffer[i]);
-    }
-    const peakDbfs = maxVal > 0 ? 20 * Math.log10(maxVal) : -Infinity;
-
-    if (maxVal > 0) {
-      for (let i = 0; i < totalSamples; i++) outBuffer[i] /= maxVal;
-    }
-
-    let maxAbsDelta = 0;
-    let maxDeltaIndex = 0;
-    for (let i = 1; i < totalSamples; i++) {
-      const delta = Math.abs(outBuffer[i] - outBuffer[i - 1]);
-      if (delta > maxAbsDelta) {
-        maxAbsDelta = delta;
-        maxDeltaIndex = i;
-      }
-    }
-
-    const wav = new WaveFile();
-    wav.fromScratch(1, synthConfig.sampleRateHz, '32f', outBuffer);
-    const wavBuffer = wav.toBuffer();
+    const { peakDbfs, maxAbsDelta, maxDeltaIndex } = normalizeAndMeasure(outBuffer, channels);
+    const wavBuffer = encodeFloatWav(outBuffer, synthConfig.sampleRateHz, channels);
 
     const commit = getGitCommit();
     const scoreHash = createHash('sha256').update(JSON.stringify(score)).digest('hex');
@@ -428,7 +399,7 @@ export class RenderQueue extends EventEmitter {
     };
 
     return {
-      wavBytes: Buffer.from(wavBuffer),
+      wavBytes: wavBuffer,
       telemetry,
       provenance,
       durationSec: actualDurationSec,

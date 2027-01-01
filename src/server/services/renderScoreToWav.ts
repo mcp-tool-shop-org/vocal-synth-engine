@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getGitCommit } from '../util/gitCommit.js';
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav, normalizeAndMeasure, wavOptions } from '../../dsp/wav.js';
+import type { LoadedVoicePreset } from '../../preset/schema.js';
 import { loadVoicePreset } from '../../preset/loader.js';
 import { StreamingVocalSynthEngine, StreamingVocalSynthConfig } from '../../engine/StreamingVocalSynthEngine.js';
 import { resolve, join, sep } from 'node:path';
@@ -129,6 +129,25 @@ export function getPresetDirInfo() {
   return { presetDir: PRESET_DIR, count: listPresetIds().length, presets: listPresetIds() };
 }
 
+/** Direct and queued renders share the same output format and defaults. */
+export function scoreRenderConfig(
+  config: Partial<StreamingVocalSynthConfig>,
+  preset: LoadedVoicePreset,
+  presetPath: string,
+): StreamingVocalSynthConfig {
+  const { sampleRateHz, channels } = wavOptions.parse(config);
+  return {
+    sampleRateHz: sampleRateHz ?? preset.manifest.sampleRateHz,
+    channels: channels ?? 1,
+    blockSize: config.blockSize || 1024,
+    presetPath,
+    deterministic: config.deterministic || 'exact',
+    rngSeed: config.rngSeed ?? 123456789,
+    defaultTimbre: config.defaultTimbre || Object.keys(preset.timbres)[0],
+    maxPolyphony: config.maxPolyphony || 4,
+  };
+}
+
 export async function renderScoreToWav({ score, config }: { score: any; config: any }) {
   // Auto-phonemize lyrics if present and no manual phonemes provided
   if (score.lyrics?.text && !score.phonemes) {
@@ -143,15 +162,7 @@ export async function renderScoreToWav({ score, config }: { score: any; config: 
   const preset = await getPreset(presetId);
   const presetPath = resolvePresetPath(presetId);
 
-  const synthConfig: StreamingVocalSynthConfig = {
-    sampleRateHz: preset.manifest.sampleRateHz,
-    blockSize: config.blockSize || 1024,
-    presetPath,
-    deterministic: config.deterministic || "exact",
-    rngSeed: config.rngSeed !== undefined ? config.rngSeed : 123456789,
-    defaultTimbre: config.defaultTimbre || Object.keys(preset.timbres)[0],
-    maxPolyphony: config.maxPolyphony || 4
-  };
+  const synthConfig = scoreRenderConfig(config, preset, presetPath);
 
   const engine = new StreamingVocalSynthEngine(synthConfig, preset, score);
 
@@ -179,7 +190,9 @@ export async function renderScoreToWav({ score, config }: { score: any; config: 
   const totalSamples = Math.ceil((maxTimeSec * synthConfig.sampleRateHz) / synthConfig.blockSize) * synthConfig.blockSize;
   const actualDurationSec = totalSamples / synthConfig.sampleRateHz;
 
-  const outBuffer = new Float32Array(totalSamples);
+  // totalSamples and offset count frames, including in telemetry.
+  const channels = engine.outputChannels;
+  const outBuffer = new Float32Array(totalSamples * channels);
   const startTime = performance.now();
 
   let offset = 0;
@@ -187,7 +200,7 @@ export async function renderScoreToWav({ score, config }: { score: any; config: 
   while (offset < totalSamples) {
     const blockSamples = Math.min(synthConfig.blockSize, totalSamples - offset);
     const block = engine.render(blockSamples);
-    outBuffer.set(block, offset);
+    outBuffer.set(block, offset * channels);
     offset += blockSamples;
     blocksRendered++;
   }
@@ -195,29 +208,8 @@ export async function renderScoreToWav({ score, config }: { score: any; config: 
   const renderTimeMs = performance.now() - startTime;
   const rtf = actualDurationSec > 0 ? (renderTimeMs / 1000) / actualDurationSec : 0;
 
-  let maxVal = 0;
-  for (let i = 0; i < totalSamples; i++) {
-    if (Math.abs(outBuffer[i]) > maxVal) maxVal = Math.abs(outBuffer[i]);
-  }
-  const peakDbfs = maxVal > 0 ? 20 * Math.log10(maxVal) : -Infinity;
-
-  if (maxVal > 0) {
-    for (let i = 0; i < totalSamples; i++) outBuffer[i] /= maxVal;
-  }
-
-  let maxAbsDelta = 0;
-  let maxDeltaIndex = 0;
-  for (let i = 1; i < totalSamples; i++) {
-    const delta = Math.abs(outBuffer[i] - outBuffer[i - 1]);
-    if (delta > maxAbsDelta) {
-      maxAbsDelta = delta;
-      maxDeltaIndex = i;
-    }
-  }
-
-  const wav = new WaveFile();
-  wav.fromScratch(1, synthConfig.sampleRateHz, '32f', outBuffer);
-  const wavBuffer = wav.toBuffer();
+  const { peakDbfs, maxAbsDelta, maxDeltaIndex } = normalizeAndMeasure(outBuffer, channels);
+  const wavBuffer = encodeFloatWav(outBuffer, synthConfig.sampleRateHz, channels);
 
   const commit = getGitCommit();
   const scoreHash = createHash('sha256').update(JSON.stringify(score)).digest('hex');
@@ -233,7 +225,7 @@ export async function renderScoreToWav({ score, config }: { score: any; config: 
   };
 
   return {
-    wavBytes: Buffer.from(wavBuffer),
+    wavBytes: wavBuffer,
     telemetry,
     provenance,
     durationSec: actualDurationSec

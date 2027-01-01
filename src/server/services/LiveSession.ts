@@ -26,8 +26,7 @@ import {
 import { saveRender } from '../storage/renderStore.js';
 import { createHash } from 'node:crypto';
 import { getGitCommit } from '../util/gitCommit.js';
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav } from '../../dsp/wav.js';
 
 export interface LiveSessionConfig {
   presetId: string;
@@ -434,9 +433,7 @@ export class LiveSession {
     const peakDbfs = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
 
     // Encode WAV
-    const wav = new WaveFile();
-    wav.fromScratch(1, sampleRate, '32f', audio);
-    const wavBuffer = Buffer.from(wav.toBuffer());
+    const wavBuffer = encodeFloatWav(audio, sampleRate, 1);
 
     const commit = getGitCommit();
     const finalName = name?.trim() || `Live Take ${new Date().toLocaleTimeString('en-US', { hour12: false })}`;

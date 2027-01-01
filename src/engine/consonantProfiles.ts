@@ -11,7 +11,7 @@ export interface ConsonantProfile {
   noiseLevel: number;
   /** Harmonic amplitude multiplier during consonant (0=silent, 1=full). */
   harmonicGain: number;
-  /** One-pole HPF cutoff as fraction of sampleRate (0=no filter, 0.38≈18kHz@48kHz). */
+  /** HPF cutoff as a fraction of the 48 kHz reference rate (0 = no filter). */
   hpfNorm: number;
 }
 

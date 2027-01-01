@@ -8,8 +8,7 @@
  * Produces AH.wav, EE.wav, OO.wav — 3 seconds each, 48kHz mono,
  * steady A3 (220 Hz) with formant-appropriate harmonic profiles.
  */
-import wavefile from 'wavefile';
-const { WaveFile } = wavefile;
+import { encodeFloatWav } from '../dsp/wav.js';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { runCli } from './_runner.js';
@@ -140,10 +139,8 @@ async function main() {
       samples[NUM_SAMPLES - 1 - i] *= g;
     }
 
-    const wav = new WaveFile();
-    wav.fromScratch(1, SR, '32f', samples);
     const outPath = join(outDir, `${vowel}.wav`);
-    await writeFile(outPath, wav.toBuffer());
+    await writeFile(outPath, encodeFloatWav(samples, SR, 1));
     console.log(`${vowel}: ${outPath} (${DURATION_SEC}s, ${SR}Hz, peak -3 dBFS)`);
   }
 }
