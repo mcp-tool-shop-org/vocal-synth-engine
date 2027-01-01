@@ -68,7 +68,7 @@ const liveNoteOn = z.object({
 const liveNoteOff = z.object({
   type: z.literal('note_off'),
   noteId: noteIdSchema,
-  releaseMs: z.number().finite().min(0).max(10_000).optional(),
+  releaseMs: z.number().finite().positive().max(10_000).optional(),
 });
 
 const liveParamUpdate = z.object({
@@ -213,7 +213,7 @@ const jamTrackNoteOff = z.object({
   type: z.literal('track_note_off'),
   trackId: trackIdSchema,
   noteId: noteIdSchema,
-  releaseMs: z.number().finite().min(0).max(10_000).optional(),
+  releaseMs: z.number().finite().positive().max(10_000).optional(),
 });
 
 const jamPing = z.object({

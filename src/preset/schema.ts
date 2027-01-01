@@ -25,11 +25,22 @@ const SemverVersion = z.string().regex(
   { message: "version must be a strict semver MAJOR.MINOR.PATCH string (e.g. '0.2.0')" }
 );
 
+export const VoicePresetProvenanceSchema = z.object({
+  origin: z.enum(['synthetic-lab', 'synthetic-tts', 'recorded-human']),
+  source: z.string().min(1),
+  license: z.string().min(1),
+  consent: z.object({
+    status: z.enum(['not-applicable-synthetic', 'explicit-written-consent']),
+    notes: z.string().min(1),
+  }),
+});
+
 export const VoicePresetSchema = z.object({
   schema: z.literal('mcp-voice-engine.voicepreset'),
   version: SemverVersion,
-  id: z.string(),
+  id: z.string().min(1),
   sampleRateHz: z.number(),
+  provenance: VoicePresetProvenanceSchema.optional(),
   analysis: z.object({
     frameMs: z.number(),
     hopMs: z.number(),

@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { wavOptions } from '../../dsp/wav.js';
+import {
+  SCORE_FORMAT_VERSION_RE,
+  SUPPORTED_SCORE_VERSIONS,
+} from '../../types/scoreSchema.js';
+import { assertScoreDurationWithinCap } from '../services/renderScoreToWav.js';
 import { getRenderQueue, type RenderJobEvent } from '../services/renderQueue.js';
 import { saveLastRender, RenderBudgetError } from '../storage/renderStore.js';
 import { validateBody } from '../middleware/validate.js';
@@ -8,7 +13,6 @@ import { HttpError } from '../middleware/errorHandler.js';
 
 export const renderRouter = Router();
 
-const MAX_RENDER_DURATION_SEC = Number(process.env.MAX_RENDER_DURATION_SEC) || 60;
 const MAX_NOTES_PER_SCORE = Number(process.env.MAX_NOTES_PER_SCORE) || 10_000;
 const MAX_LYRICS_LENGTH = Number(process.env.MAX_LYRICS_LENGTH) || 10_000;
 
@@ -61,6 +65,16 @@ const automationPointSchema = z
 
 const scoreSchema = z
   .object({
+    formatVersion: z
+      .string()
+      .regex(
+        SCORE_FORMAT_VERSION_RE,
+        "formatVersion must be a strict semver MAJOR.MINOR.PATCH string (e.g. '1.0.0')",
+      )
+      .refine((v) => SUPPORTED_SCORE_VERSIONS.includes(v), {
+        message: `Unsupported score formatVersion. Supported: [${SUPPORTED_SCORE_VERSIONS.join(', ')}]`,
+      })
+      .optional(),
     bpm: z.number().finite().min(20).max(400),
     notes: z.array(vocalNoteSchema).max(MAX_NOTES_PER_SCORE),
     lyrics: z
@@ -116,22 +130,16 @@ renderRouter.post('/', validateBody(renderBodySchema), async (req, res, next) =>
     const { score, config } = req.body as z.infer<typeof renderBodySchema>;
 
     // Safety: cap render duration
-    const notes = score.notes || [];
-    let maxEndSec = 0;
-    for (const n of notes) {
-      const end = (n.startSec || 0) + (n.durationSec || 0);
-      if (end > maxEndSec) maxEndSec = end;
-    }
-    if (maxEndSec > MAX_RENDER_DURATION_SEC) {
-      throw new HttpError(
-        400,
-        'RENDER_TOO_LONG',
-        `Score duration ${maxEndSec.toFixed(1)}s exceeds max ${MAX_RENDER_DURATION_SEC}s`,
-        {
-          hint: `Trim the score or raise MAX_RENDER_DURATION_SEC (currently ${MAX_RENDER_DURATION_SEC})`,
-          details: { scoreDurationSec: maxEndSec, maxRenderDurationSec: MAX_RENDER_DURATION_SEC },
-        },
-      );
+    try {
+      assertScoreDurationWithinCap(score);
+    } catch (err: any) {
+      if (err?.code === 'RENDER_TOO_LONG') {
+        throw new HttpError(400, err.code, err.message, {
+          hint: err.hint,
+          details: err.details,
+        });
+      }
+      throw err;
     }
 
     // SB-001 — submit to the render queue; the worker yields to the event

@@ -1,8 +1,17 @@
 {
   "schema": "mcp-voice-engine.voicepreset",
   "version": "0.2.0",
-  "id": "vp_multi_timbre",
+  "id": "kokoro-bm-lewis",
   "sampleRateHz": 48000,
+  "provenance": {
+    "origin": "synthetic-tts",
+    "source": "hexgrad/Kokoro-82M (synthetic TTS voice bm_lewis)",
+    "license": "Apache-2.0",
+    "consent": {
+      "status": "not-applicable-synthetic",
+      "notes": "Frozen spectral formant artifact extracted from open-weight Kokoro-82M (Apache-2.0) synthetic TTS voice; no human speaker recording or voice cloning."
+    }
+  },
   "analysis": {
     "frameMs": 42.666666666666664,
     "hopMs": 10,
@@ -76,7 +85,6 @@
     }
   ],
   "integrity": {
-    "assetsHash": "sha256:pending",
-    "analysisHash": "sha256:pending"
+    "assetsHash": "sha256:99c572d51b6426a57a374d31c41e4c0d76c171232166fc7ad36ae4478387e96c"
   }
 }

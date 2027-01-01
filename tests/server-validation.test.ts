@@ -132,4 +132,71 @@ describe('server input validation', () => {
     expect(status).toBeGreaterThanOrEqual(400);
     expect(status).toBeLessThan(500);
   });
+
+  // Format version checks in HTTP render schema (both /api/render and /api/renders)
+  it('POST /api/render rejects unsupported or malformed score.formatVersion with 400', async () => {
+    const badSemver = await post('/api/render', {
+      score: {
+        formatVersion: 'v1',
+        bpm: 120,
+        notes: [{ id: 'n1', startSec: 0, durationSec: 0.2, midi: 60 }],
+      },
+      config: { presetId: 'default-voice', sampleRateHz: 48000 },
+    });
+    expect(badSemver.status).toBe(400);
+    expect(badSemver.body?.code).toBe('INVALID_BODY');
+
+    const unsupported = await post('/api/render', {
+      score: {
+        formatVersion: '2.0.0',
+        bpm: 120,
+        notes: [{ id: 'n1', startSec: 0, durationSec: 0.2, midi: 60 }],
+      },
+      config: { presetId: 'default-voice', sampleRateHz: 48000 },
+    });
+    expect(unsupported.status).toBe(400);
+    expect(unsupported.body?.code).toBe('INVALID_BODY');
+  });
+
+  it('POST /api/renders rejects unsupported score.formatVersion with 400', async () => {
+    const res = await post('/api/renders', {
+      name: 'bad-version',
+      score: {
+        formatVersion: '2.0.0',
+        bpm: 120,
+        notes: [{ id: 'n1', startSec: 0, durationSec: 0.2, midi: 60 }],
+      },
+      config: { presetId: 'default-voice', sampleRateHz: 48000 },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body?.code).toBe('INVALID_BODY');
+  });
+
+  // MAX_RENDER_DURATION_SEC enforcement on both /api/render and /api/renders
+  it('POST /api/render rejects scores exceeding MAX_RENDER_DURATION_SEC with 400 RENDER_TOO_LONG', async () => {
+    const res = await post('/api/render', {
+      score: {
+        formatVersion: '1.0.0',
+        bpm: 120,
+        notes: [{ id: 'n1', startSec: 55, durationSec: 10, midi: 60 }],
+      },
+      config: { presetId: 'default-voice', sampleRateHz: 48000 },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body?.code).toBe('RENDER_TOO_LONG');
+  });
+
+  it('POST /api/renders rejects scores exceeding MAX_RENDER_DURATION_SEC with 400 RENDER_TOO_LONG', async () => {
+    const res = await post('/api/renders', {
+      name: 'too-long-async',
+      score: {
+        formatVersion: '1.0.0',
+        bpm: 120,
+        notes: [{ id: 'n1', startSec: 55, durationSec: 10, midi: 60 }],
+      },
+      config: { presetId: 'default-voice', sampleRateHz: 48000 },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body?.code).toBe('RENDER_TOO_LONG');
+  });
 });

@@ -24,15 +24,18 @@ describe('MCP server 5-tool execution contract', () => {
     await server.close();
   });
 
-  it('list_presets enumerates bundled presets with metadata and timbres', async () => {
+  it('list_presets enumerates bundled presets with metadata, timbres, and provenance', async () => {
     const res = await client.callTool({ name: 'list_presets', arguments: {} });
     const data = parseToolJson(res);
     expect(data.ok).toBe(true);
     expect(data.count).toBeGreaterThanOrEqual(15);
-    expect(data.presets.some((p: any) => p.id === 'default-voice')).toBe(true);
+    const defaultVoice = data.presets.find((p: any) => p.id === 'default-voice');
+    expect(defaultVoice).toBeDefined();
+    expect(defaultVoice.provenance?.license).toBe('MIT');
+    expect(defaultVoice.provenance?.consent?.status).toBe('not-applicable-synthetic');
   });
 
-  it('inspect_preset returns manifest + harmonic energy for valid presets and structured error for missing presets', async () => {
+  it('inspect_preset returns manifest + harmonic energy + provenance for valid presets and structured error for missing presets', async () => {
     const okRes = await client.callTool({
       name: 'inspect_preset',
       arguments: { preset_id: 'default-voice' },
@@ -40,7 +43,10 @@ describe('MCP server 5-tool execution contract', () => {
     const okData = parseToolJson(okRes);
     expect(okData.ok).toBe(true);
     expect(okData.preset_id).toBe('default-voice');
-    expect(typeof okData.id).toBe('string');
+    expect(okData.id).toBe('default-voice');
+    expect(okData.provenance?.origin).toBe('synthetic-lab');
+    expect(okData.provenance?.license).toBe('MIT');
+    expect(okData.integrity?.assetsHash).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(Array.isArray(okData.timbres)).toBe(true);
     expect(okData.timbres.length).toBeGreaterThan(0);
     expect(typeof okData.timbres[0].harmonicEnergy).toBe('number');
@@ -139,5 +145,78 @@ describe('MCP server 5-tool execution contract', () => {
     const failData = parseToolJson(failRes);
     expect(failData.ok).toBe(false);
     expect(failData.error.code).toBe('PRESET_NOT_FOUND');
+  });
+
+  it('render_score validates score schema, formatVersion, and MAX_RENDER_DURATION_SEC before rendering', async () => {
+    const badSchemaRes = await client.callTool({
+      name: 'render_score',
+      arguments: {
+        preset_id: 'default-voice',
+        score: {
+          bpm: -120,
+          notes: [{ id: 'n1', startSec: 0, durationSec: -1, midi: 999 }],
+        },
+      },
+    });
+    expect(badSchemaRes.isError).toBe(true);
+    const badSchemaData = parseToolJson(badSchemaRes);
+    expect(badSchemaData.ok).toBe(false);
+    expect(badSchemaData.error.code).toBe('INVALID_SCORE');
+    expect(Array.isArray(badSchemaData.error.issues)).toBe(true);
+
+    const badVerRes = await client.callTool({
+      name: 'render_score',
+      arguments: {
+        preset_id: 'default-voice',
+        score: {
+          formatVersion: '2.0.0',
+          bpm: 120,
+          notes: [{ id: 'n1', startSec: 0, durationSec: 0.2, midi: 60 }],
+        },
+      },
+    });
+    expect(badVerRes.isError).toBe(true);
+    const badVerData = parseToolJson(badVerRes);
+    expect(badVerData.ok).toBe(false);
+    expect(badVerData.error.code).toBe('UNSUPPORTED_SCORE_VERSION');
+
+    const tooLongRes = await client.callTool({
+      name: 'render_score',
+      arguments: {
+        preset_id: 'default-voice',
+        score: {
+          bpm: 120,
+          notes: [{ id: 'n1', startSec: 55, durationSec: 10, midi: 60 }],
+        },
+      },
+    });
+    expect(tooLongRes.isError).toBe(true);
+    const tooLongData = parseToolJson(tooLongRes);
+    expect(tooLongData.ok).toBe(false);
+    expect(tooLongData.error.code).toBe('RENDER_TOO_LONG');
+    expect(tooLongData.error.details?.scoreDurationSec).toBe(65);
+    expect(tooLongData.error.details?.maxRenderDurationSec).toBe(60);
+
+    const prevCap = process.env.MAX_RENDER_DURATION_SEC;
+    process.env.MAX_RENDER_DURATION_SEC = '1';
+    try {
+      const customCapRes = await client.callTool({
+        name: 'render_score',
+        arguments: {
+          preset_id: 'default-voice',
+          score: {
+            bpm: 120,
+            notes: [{ id: 'n1', startSec: 0, durationSec: 2, midi: 60 }],
+          },
+        },
+      });
+      expect(customCapRes.isError).toBe(true);
+      const customCapData = parseToolJson(customCapRes);
+      expect(customCapData.error.code).toBe('RENDER_TOO_LONG');
+      expect(customCapData.error.details?.maxRenderDurationSec).toBe(1);
+    } finally {
+      if (prevCap === undefined) delete process.env.MAX_RENDER_DURATION_SEC;
+      else process.env.MAX_RENDER_DURATION_SEC = prevCap;
+    }
   });
 });

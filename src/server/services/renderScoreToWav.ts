@@ -7,6 +7,39 @@ import { StreamingVocalSynthEngine, StreamingVocalSynthConfig } from '../../engi
 import { resolve, join, sep } from 'node:path';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
+export function getMaxRenderDurationSec(): number {
+  const raw = Number(process.env.MAX_RENDER_DURATION_SEC);
+  return Number.isFinite(raw) && raw > 0 ? raw : 60;
+}
+
+export function computeScoreDurationSec(score: {
+  notes?: Array<{ startSec: number; durationSec: number }>;
+}): number {
+  let maxEndSec = 0;
+  for (const n of score.notes || []) {
+    const end = (n.startSec || 0) + (n.durationSec || 0);
+    if (end > maxEndSec) maxEndSec = end;
+  }
+  return maxEndSec;
+}
+
+export function assertScoreDurationWithinCap(
+  score: { notes?: Array<{ startSec: number; durationSec: number }> },
+  maxRenderDurationSec = getMaxRenderDurationSec(),
+): number {
+  const maxEndSec = computeScoreDurationSec(score);
+  if (maxEndSec > maxRenderDurationSec) {
+    const err: any = new Error(
+      `Score duration ${maxEndSec.toFixed(1)}s exceeds max ${maxRenderDurationSec}s`,
+    );
+    err.code = 'RENDER_TOO_LONG';
+    err.hint = `Trim the score or raise MAX_RENDER_DURATION_SEC (currently ${maxRenderDurationSec})`;
+    err.details = { scoreDurationSec: maxEndSec, maxRenderDurationSec };
+    throw err;
+  }
+  return maxEndSec;
+}
+
 // --- Preset directory discovery ---
 const PRESET_DIR = resolve(process.env.PRESET_DIR || 'presets');
 const presetCache: Map<string, any> = new Map();
@@ -105,6 +138,7 @@ export function listPresets() {
         timbres,
         sampleRateHz: manifest.sampleRateHz,
         version: manifest.version,
+        ...(manifest.provenance ? { provenance: manifest.provenance } : {}),
       };
     } catch {
       return { id, name: id, error: 'Failed to read manifest' };

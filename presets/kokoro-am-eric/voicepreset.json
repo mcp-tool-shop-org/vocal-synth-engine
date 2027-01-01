@@ -1,8 +1,17 @@
 {
   "schema": "mcp-voice-engine.voicepreset",
   "version": "0.2.0",
-  "id": "vp_multi_timbre",
+  "id": "kokoro-am-eric",
   "sampleRateHz": 48000,
+  "provenance": {
+    "origin": "synthetic-tts",
+    "source": "hexgrad/Kokoro-82M (synthetic TTS voice am_eric)",
+    "license": "Apache-2.0",
+    "consent": {
+      "status": "not-applicable-synthetic",
+      "notes": "Frozen spectral formant artifact extracted from open-weight Kokoro-82M (Apache-2.0) synthetic TTS voice; no human speaker recording or voice cloning."
+    }
+  },
   "analysis": {
     "frameMs": 42.666666666666664,
     "hopMs": 10,
@@ -76,7 +85,6 @@
     }
   ],
   "integrity": {
-    "assetsHash": "sha256:pending",
-    "analysisHash": "sha256:pending"
+    "assetsHash": "sha256:7428a771e54d74ea3a8151bad3eddb7ed22dd8530b42e960fedb0ac1699455f7"
   }
 }

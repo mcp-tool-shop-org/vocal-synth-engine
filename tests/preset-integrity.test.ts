@@ -25,14 +25,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { loadVoicePreset, computeAssetsHash } from '../src/preset/loader.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const REPO_ROOT = resolve(__dirname, '..');
-const REAL_PRESET = resolve(REPO_ROOT, 'presets', 'default-voice', 'voicepreset.json');
 
 /**
  * Build a minimal but VALID voice preset on disk in `dir`. Returns the
@@ -191,11 +190,51 @@ describe('preset asset integrity verification (T-007)', () => {
     expect(loaded).toBeDefined();
   });
 
-  // Sanity: the shipping default-voice preset still loads (it has
-  // 'sha256:pending' which is on the stub allowlist).
-  it('shipping default-voice preset loads (stub hash backward-compat)', async () => {
-    const loaded = await loadVoicePreset(REAL_PRESET);
-    expect(loaded).toBeDefined();
-    expect(Object.keys(loaded.timbres).length).toBeGreaterThan(0);
+  // Sanity: all 15 shipped presets under presets/ have unique IDs, real
+  // verified SHA-256 digests (no sha256:pending stubs), and explicit
+  // license/consent/synthetic-voice provenance metadata.
+  it('all 15 shipped presets have unique IDs, real SHA-256 digests, and provenance', async () => {
+    const presetsRoot = resolve(REPO_ROOT, 'presets');
+    const dirs = readdirSync(presetsRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(presetsRoot, d.name, 'voicepreset.json')))
+      .map((d) => d.name)
+      .sort();
+
+    expect(dirs).toHaveLength(15);
+
+    const seenIds = new Set<string>();
+    const sha256Re = /^sha256:[0-9a-f]{64}$/;
+
+    for (const dirName of dirs) {
+      const manifestPath = join(presetsRoot, dirName, 'voicepreset.json');
+      const loaded = await loadVoicePreset(manifestPath);
+      const { manifest } = loaded;
+
+      // Unique ID matching directory name (never reused 'vp_multi_timbre')
+      expect(manifest.id).toBe(dirName);
+      expect(manifest.id).not.toBe('vp_multi_timbre');
+      expect(seenIds.has(manifest.id)).toBe(false);
+      seenIds.add(manifest.id);
+
+      // Real SHA-256 digest verified by loadVoicePreset (no stubs)
+      expect(manifest.integrity?.assetsHash).toMatch(sha256Re);
+      expect(manifest.integrity?.analysisHash).toBeUndefined();
+
+      // Explicit license, origin, source, and consent provenance
+      expect(manifest.provenance).toBeDefined();
+      expect(manifest.provenance?.source.length).toBeGreaterThan(0);
+      expect(manifest.provenance?.consent.status).toBe('not-applicable-synthetic');
+      expect(manifest.provenance?.consent.notes.length).toBeGreaterThan(0);
+      if (dirName.startsWith('kokoro-')) {
+        expect(manifest.provenance?.origin).toBe('synthetic-tts');
+        expect(manifest.provenance?.license).toBe('Apache-2.0');
+      } else {
+        expect(manifest.provenance?.origin).toBe('synthetic-lab');
+        expect(manifest.provenance?.license).toBe('MIT');
+      }
+      expect(Object.keys(loaded.timbres).length).toBeGreaterThan(0);
+    }
+
+    expect(seenIds.size).toBe(15);
   });
 });

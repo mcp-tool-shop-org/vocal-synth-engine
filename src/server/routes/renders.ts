@@ -14,6 +14,7 @@ import {
   RenderBudgetError,
 } from "../storage/renderStore.js";
 import { getRenderQueue } from "../services/renderQueue.js";
+import { assertScoreDurationWithinCap } from "../services/renderScoreToWav.js";
 import { validateBody } from "../middleware/validate.js";
 import { renderBodySchema } from "./render.js";
 import { HttpError } from "../middleware/errorHandler.js";
@@ -302,6 +303,19 @@ rendersRouter.post(
   async (req, res, next) => {
     try {
       const { name, score, config } = req.body as any;
+
+      // Enforce MAX_RENDER_DURATION_SEC consistently with POST /api/render.
+      try {
+        assertScoreDurationWithinCap(score);
+      } catch (err: any) {
+        if (err?.code === 'RENDER_TOO_LONG') {
+          throw new HttpError(400, err.code, err.message, {
+            hint: err.hint,
+            details: err.details,
+          });
+        }
+        throw err;
+      }
 
       // SB-001 — queue + yield-per-block (see services/renderQueue.ts).
       const queue = getRenderQueue();

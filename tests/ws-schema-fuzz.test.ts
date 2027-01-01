@@ -121,9 +121,11 @@ describe('wsSchemas — liveClientMessageSchema (TSB-007)', () => {
     it.each([
       { type: 'note_off', noteId: '' },
       { type: 'note_off', noteId: 'x'.repeat(129) },
+      { type: 'note_off', noteId: 'n1', releaseMs: 0 },
       { type: 'note_off', noteId: 'n1', releaseMs: -1 },
       { type: 'note_off', noteId: 'n1', releaseMs: 10_001 },
       { type: 'note_off', noteId: 'n1', releaseMs: NaN },
+      { type: 'note_off', noteId: 'n1', releaseMs: Infinity },
     ])('note_off rejects %o', (payload) => {
       const r = liveClientMessageSchema.safeParse(payload);
       expect(r.success).toBe(false);
