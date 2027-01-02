@@ -215,7 +215,7 @@ describe('Consonant, multi-timbre, noise-tail & score synthesis (migrated from s
       score as any,
     );
 
-    expect(engine.channels).toBe(2);
+    expect((engine as unknown as { channels: number }).channels).toBe(2);
     const stereoBlock = engine.render(512);
     expect(stereoBlock.length).toBe(1024);
 

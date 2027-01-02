@@ -165,7 +165,7 @@ describe('frame and channel layout', () => {
       const wav = new wavefile.WaveFile(writeWav.mock.calls[0][1]);
       expect(wav.fmt).toMatchObject({ numChannels: 2, sampleRate: 24000 });
       expect(wav.fact).toMatchObject({ dwSampleLength: 8400 });
-      const pcm = wav.getSamples(true, Float32Array) as Float32Array;
+      const pcm = wav.getSamples(true, Float32Array) as unknown as Float32Array;
       expect(pcm).toHaveLength(16800);
       expect(pcm.every((s, i) => i % 2 === 0 || s === 0)).toBe(true);
       expect(pcm.subarray(9600, 9856).some(s => Math.abs(s) > 0.1)).toBe(true);
@@ -191,7 +191,7 @@ describe('frame and channel layout', () => {
     const wav = new wavefile.WaveFile(direct.wavBytes);
     expect(wav.fmt).toMatchObject({ numChannels: 2, sampleRate: 24000 });
     expect(wav.fact).toMatchObject({ dwSampleLength: frames });
-    const pcm = wav.getSamples(true, Float32Array) as Float32Array;
+    const pcm = wav.getSamples(true, Float32Array) as unknown as Float32Array;
     expect(pcm).toHaveLength(2 * frames);
     expect(pcm.every((s, i) => i % 2 === 0 || s === 0)).toBe(true);
     // The release still has energy well past half of the active span.

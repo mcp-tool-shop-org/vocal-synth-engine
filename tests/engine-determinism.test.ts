@@ -15,6 +15,7 @@ import { LiveSynthEngine } from '../src/engine/LiveSynthEngine.js';
 import type { LoadedVoicePreset } from '../src/preset/schema.js';
 import type { VocalScore } from '../src/types/score.js';
 import { PRESET_PATH, hashFloat32 } from './helpers/index.js';
+import { DEFAULT_REF_WAV_SEED, generateRefAhSamples } from '../scripts/generate-ref-wav.js';
 
 function makeScore(): VocalScore {
   return {
@@ -160,5 +161,24 @@ describe('engine determinism', () => {
     // noise output should match. If not, they diverge from sample 0 of
     // the breath/consonant noise.
     expect(hashFloat32(a1)).toBe(hashFloat32(b1));
+  });
+
+  // [c934b513] Offline reference WAV generator must use seeded PRNG (no Math.random())
+  it('generateRefAhSamples — seeded offline reference generator is byte-identical across runs', () => {
+    const opts = { sampleRate: 8000, durationSec: 0.1, f0: 220.0 };
+    const a = generateRefAhSamples(opts);
+    const b = generateRefAhSamples({ ...opts, seed: DEFAULT_REF_WAV_SEED });
+    const c = generateRefAhSamples({ ...opts, seed: 42 });
+    const zeroSeedA = generateRefAhSamples({ ...opts, seed: 0 });
+    const zeroSeedB = generateRefAhSamples({ ...opts, seed: 0 });
+
+    expect(a.length).toBe(800);
+    expect(hashFloat32(a)).toBe(hashFloat32(b));
+    expect(hashFloat32(a)).not.toBe(hashFloat32(c));
+    expect(hashFloat32(zeroSeedA)).toBe(hashFloat32(zeroSeedB));
+    for (let i = 0; i < a.length; i++) {
+      expect(Number.isFinite(a[i])).toBe(true);
+      expect(Math.abs(a[i])).toBeLessThanOrEqual(1.0001);
+    }
   });
 });

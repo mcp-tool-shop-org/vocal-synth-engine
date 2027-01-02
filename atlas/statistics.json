@@ -49,7 +49,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "cockpit",
-      "qualifyingSourceCommits": 1,
+      "qualifyingSourceCommits": 2,
       "rebaseline": null
     },
     {
@@ -106,7 +106,9 @@
         "collapsed": false,
         "confidence": "low",
         "importsAndCoChanges": [],
-        "importsOnly": []
+        "importsOnly": [
+          "tests"
+        ]
       },
       "cohesion": null,
       "cohesionDropped": false,
@@ -131,7 +133,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "site",
-      "qualifyingSourceCommits": 3,
+      "qualifyingSourceCommits": 4,
       "rebaseline": null
     },
     {
@@ -151,7 +153,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 5,
+      "qualifyingSourceCommits": 6,
       "rebaseline": null
     },
     {
@@ -167,7 +169,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 8,
+      "qualifyingSourceCommits": 9,
       "rebaseline": null
     }
   ],
@@ -185,18 +187,18 @@
         "path": ".github/dependabot.yml"
       },
       {
-        "commits": 22,
-        "lines": 439,
+        "commits": 23,
+        "lines": 457,
         "path": ".github/workflows/ci.yml"
       },
       {
-        "commits": 4,
-        "lines": 89,
+        "commits": 5,
+        "lines": 93,
         "path": ".github/workflows/dogfood.yml"
       },
       {
-        "commits": 6,
-        "lines": 56,
+        "commits": 7,
+        "lines": 69,
         "path": ".github/workflows/pages.yml"
       },
       {
@@ -290,13 +292,18 @@
         "path": "apps/cockpit/src/auth.ts"
       },
       {
-        "commits": 1,
-        "lines": 9,
+        "commits": 2,
+        "lines": 121,
         "path": "apps/cockpit/src/main.ts"
       },
       {
-        "commits": 13,
-        "lines": 558,
+        "commits": 1,
+        "lines": 21,
+        "path": "apps/cockpit/src/pages/index.astro"
+      },
+      {
+        "commits": 14,
+        "lines": 588,
         "path": "atlas/README.md"
       },
       {
@@ -305,18 +312,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 13,
-        "lines": 2208,
+        "commits": 14,
+        "lines": 2293,
         "path": "atlas/page.json"
       },
       {
-        "commits": 13,
-        "lines": 7165,
+        "commits": 14,
+        "lines": 7360,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 13,
-        "lines": 18821,
+        "commits": 14,
+        "lines": 19458,
         "path": "atlas/structure.json"
       },
       {
@@ -425,13 +432,13 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 9,
-        "lines": 9649,
+        "commits": 10,
+        "lines": 10693,
         "path": "site/package-lock.json"
       },
       {
-        "commits": 6,
-        "lines": 26,
+        "commits": 7,
+        "lines": 34,
         "path": "site/package.json"
       },
       {
@@ -440,8 +447,8 @@
         "path": "site/public/favicon.svg"
       },
       {
-        "commits": 1,
-        "lines": 1894,
+        "commits": 2,
+        "lines": 2075,
         "path": "site/src/components/VowelInstrument.astro"
       },
       {
@@ -480,13 +487,13 @@
         "path": "site/src/lib/formant-synth-core.mjs"
       },
       {
-        "commits": 1,
-        "lines": 9,
+        "commits": 2,
+        "lines": 12,
         "path": "site/src/pages/index.astro"
       },
       {
-        "commits": 1,
-        "lines": 9,
+        "commits": 2,
+        "lines": 16,
         "path": "site/src/site-config.ts"
       },
       {
@@ -495,8 +502,8 @@
         "path": "site/src/styles/global.css"
       },
       {
-        "commits": 1,
-        "lines": 89,
+        "commits": 2,
+        "lines": 91,
         "path": "site/src/styles/starlight-custom.css"
       },
       {
@@ -525,8 +532,8 @@
         "path": "src/cli/resynth.ts"
       },
       {
-        "commits": 1,
-        "lines": 48,
+        "commits": 2,
+        "lines": 59,
         "path": "src/dsp/wav.ts"
       },
       {
@@ -575,18 +582,18 @@
         "path": "src/preset/schema.ts"
       },
       {
-        "commits": 1,
-        "lines": 2,
+        "commits": 2,
+        "lines": 13,
         "path": "src/server/app.ts"
       },
       {
-        "commits": 1,
-        "lines": 10,
+        "commits": 2,
+        "lines": 71,
         "path": "src/server/index.dev.ts"
       },
       {
-        "commits": 1,
-        "lines": 12,
+        "commits": 2,
+        "lines": 68,
         "path": "src/server/index.prod.ts"
       },
       {
@@ -600,13 +607,13 @@
         "path": "src/server/routes/openapi.ts"
       },
       {
-        "commits": 2,
-        "lines": 45,
+        "commits": 3,
+        "lines": 76,
         "path": "src/server/routes/render.ts"
       },
       {
-        "commits": 2,
-        "lines": 22,
+        "commits": 3,
+        "lines": 67,
         "path": "src/server/routes/renders.ts"
       },
       {
@@ -615,8 +622,8 @@
         "path": "src/server/services/JamSession.ts"
       },
       {
-        "commits": 1,
-        "lines": 1,
+        "commits": 2,
+        "lines": 7,
         "path": "src/server/services/JamSessionManager.ts"
       },
       {
@@ -630,8 +637,8 @@
         "path": "src/server/services/jamExport.ts"
       },
       {
-        "commits": 1,
-        "lines": 51,
+        "commits": 2,
+        "lines": 65,
         "path": "src/server/services/renderQueue.ts"
       },
       {
@@ -646,8 +653,18 @@
       },
       {
         "commits": 1,
+        "lines": 55,
+        "path": "src/server/storage/renderStore.ts"
+      },
+      {
+        "commits": 1,
         "lines": 9,
         "path": "src/server/util/gracefulShutdown.ts"
+      },
+      {
+        "commits": 1,
+        "lines": 67,
+        "path": "src/server/util/wsSecurity.ts"
       },
       {
         "commits": 1,
@@ -731,6 +748,11 @@
       },
       {
         "commits": 1,
+        "lines": 282,
+        "path": "tests/wave-g8-remediation.test.ts"
+      },
+      {
+        "commits": 1,
         "lines": 2,
         "path": "tests/ws-schema-fuzz.test.ts"
       },
@@ -750,9 +772,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T05:55:31.808Z",
+  "generatedAt": "2027-01-02T07:36:53.990Z",
   "generatedFrom": {
-    "commit": "ac5f23a3a04091d4d50a48e7f60cc2563bd1f321"
+    "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -764,6 +786,13 @@
   },
   "pairs": [
     {
+      "a": ".github/workflows/dogfood.yml",
+      "b": ".github/workflows/pages.yml",
+      "either": 7,
+      "shared": 4,
+      "strength": 0.571429
+    },
+    {
       "a": "CHANGELOG.md",
       "b": "package.json",
       "either": 9,
@@ -773,43 +802,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 9,
-      "shared": 9,
+      "either": 10,
+      "shared": 10,
       "strength": 1
     },
     {
@@ -822,9 +851,9 @@
     {
       "a": "site/package-lock.json",
       "b": "site/package.json",
-      "either": 8,
-      "shared": 6,
-      "strength": 0.75
+      "either": 9,
+      "shared": 7,
+      "strength": 0.777778
     }
   ],
   "parameters": {
@@ -837,16 +866,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-01T18:59:55-05:00",
-    "inScopeFiles": 389,
+    "headDate": "2027-01-02T01:02:34-05:00",
+    "inScopeFiles": 390,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 45,
+    "qualifyingCommits": 46,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-05T23:59:55.000Z",
+    "since": "2026-07-06T06:02:34.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
