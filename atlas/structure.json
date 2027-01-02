@@ -1151,7 +1151,7 @@
           "path": ".gitignore"
         },
         {
-          "hash": "50b7a1c89877fbe53440d6410620f56997998c34a3b683c90d5c383db1c43d0d",
+          "hash": "d7b09ed2514127e0c09f570751337cda1d2e0b11b27ebe4953574856fccdc7d8",
           "path": "CHANGELOG.md"
         },
         {
@@ -1231,11 +1231,11 @@
           "path": "out.wav"
         },
         {
-          "hash": "d7b9596d73ee551773e00d187fa3470a2a354c3c84891cc3dcb0ec9f5cefa0d1",
+          "hash": "b052bc4739e6e1ee6f9ee757d7960a8036f93b308b1ec434d9ef1107e9fe3e12",
           "path": "package-lock.json"
         },
         {
-          "hash": "3693fdd01b9ded6f5ad6095d540eb5566ea5c8a4acb9234080be927df0fd5a34",
+          "hash": "6782e5c40e67f5addcc0adb29a61c35c034da6387ec974246057826b94ee7abc",
           "path": "package.json"
         },
         {
@@ -6978,7 +6978,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "359103e245b18050cd99a4d05487ab4cd4d34396c1ac13f149098e7982def5f1",
+          "hash": "22a331a7c88d364c05cb6bc418022d28eea8030664209822a340c977a5b77cfa",
           "importNames": [
             {
               "form": "import",
@@ -9658,7 +9658,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "dba0b52dfe56d8b69b8b9d630dfbb0ae857eba73",
+    "commit": "18f8a605159bcf0c093c105d63087148e8586023",
     "tracked": 387
   },
   "landings": [
@@ -10080,7 +10080,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.1.6"
+      "version": "1.1.7"
     },
     {
       "name": "site",
@@ -10405,7 +10405,7 @@
       "name": "@mcptoolshop/vocal-synth-engine",
       "purl": "pkg:npm/%40mcptoolshop/vocal-synth-engine",
       "repository": "https://github.com/mcp-tool-shop-org/vocal-synth-engine",
-      "version": "1.1.6"
+      "version": "1.1.7"
     }
   ],
   "submodules": [],

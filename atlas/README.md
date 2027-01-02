@@ -1,16 +1,14 @@
 # vocal-synth-engine: how it works
 
-Mapped at 2027-01-02 from commit dba0b52 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 18f8a60 by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly TypeScript (115 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.
 
-## What changed since 2027-01-02 (239f2f0)
+## What changed since 2027-01-02 (dba0b52)
 
-- CI now also runs tests/wave-g36-perf.test.ts.
-- Release now also runs tests/wave-g36-perf.test.ts.
-- 1 file added and 6 changed content, across 2 parts.
+Nothing structural changed since 2027-01-02; 4 files changed content.
 
 ## What comes in
 
