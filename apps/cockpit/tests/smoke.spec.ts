@@ -170,4 +170,32 @@ test.describe('cockpit smoke', () => {
     await expect(page.locator('#error-display-message')).toHaveText('Score JSON failed validation');
     await expect(page.locator('#error-display-hint')).toHaveText('Check that all notes have positive durationSec');
   });
+
+  test('WCAG 2.2 landmarks, tablist keyboard switching, XY pad arrows, and modal semantics', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('a.skip-link')).toHaveAttribute('href', '#main-content');
+    await expect(page.locator('header')).toBeVisible();
+    await expect(page.locator('main#main-content')).toBeVisible();
+    await expect(page.locator('#score-input')).toHaveAttribute('aria-label', 'Score JSON');
+    await expect(page.locator('#compare-modal')).toHaveAttribute('role', 'dialog');
+    await expect(page.locator('#compare-modal')).toHaveAttribute('aria-modal', 'true');
+
+    // Tablist keyboard navigation: Score -> Live via ArrowRight
+    const scoreTab = page.locator('#tab-btn-score');
+    const liveTab = page.locator('#tab-btn-live');
+    await expect(scoreTab).toHaveAttribute('aria-selected', 'true');
+    await scoreTab.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(liveTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#tab-live')).toHaveClass(/active/);
+
+    // Shortcut disable toggle exists and XY pad responds to Arrow keys
+    const shortcutToggle = page.locator('#live-kbd-shortcuts');
+    await expect(shortcutToggle).toBeChecked();
+    const xyPad = page.locator('#xy-pad');
+    await xyPad.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#live-breathiness-val')).toHaveText('0.05');
+  });
 });

@@ -9,17 +9,20 @@
     <title>VocalSynth Cockpit</title>
   </head>
   <body>
-    <main class="container">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <div class="container header-shell">
       <header>
         <div class="header-left">
           <a href="https://mcptoolshop.com/lab/" class="back-link">&larr; Lab</a>
           <h1>VocalSynth Cockpit</h1>
         </div>
         <div class="header-right">
-          <button id="btn-auth-settings" class="header-button" title="API Key settings">🔑 <span id="auth-status-label">No key</span></button>
-          <div id="health-status" class="status-badge">Checking daemon...</div>
+          <button id="btn-auth-settings" type="button" class="header-button" title="API Key settings">🔑 <span id="auth-status-label">No key</span></button>
+          <div id="health-status" class="status-badge" role="status" aria-live="polite">Checking daemon...</div>
         </div>
       </header>
+    </div>
+    <main id="main-content" class="container" tabindex="-1">
 
       <!-- API Key panel (FS-009) — opens on click of header button or 401 -->
       <div id="auth-panel" class="auth-panel" style="display: none;">
@@ -118,7 +121,7 @@
               <div class="render-progress-bar" id="render-progress-bar"></div>
               <div class="render-progress-label" id="render-progress-label">Queued…</div>
             </div>
-            <div class="status-strip" id="status-strip">Ready</div>
+            <div class="status-strip" id="status-strip" role="status" aria-live="polite">Ready</div>
             <!-- FCD-001: peak-bucket waveform of the last render. Hidden until first render. -->
             <div class="waveform-row" id="waveform-row" style="display: none;">
               <canvas id="render-waveform" width="800" height="80" aria-label="Waveform of last render"></canvas>
@@ -136,13 +139,13 @@
 
           <!-- Tabbed Container: Score / Live -->
           <section class="panel tabbed-panel">
-            <div class="tab-bar">
-              <button class="tab-btn active" data-tab="score">Score</button>
-              <button class="tab-btn" data-tab="live">Live</button>
+            <div class="tab-bar" role="tablist" aria-label="Workspace mode">
+              <button type="button" class="tab-btn active" id="tab-btn-score" role="tab" aria-selected="true" aria-controls="tab-score" tabindex="0" data-tab="score">Score</button>
+              <button type="button" class="tab-btn" id="tab-btn-live" role="tab" aria-selected="false" aria-controls="tab-live" tabindex="-1" data-tab="live">Live</button>
             </div>
 
             <!-- ── Score Tab ── -->
-            <div class="tab-content active" id="tab-score">
+            <div class="tab-content active" id="tab-score" role="tabpanel" aria-labelledby="tab-btn-score">
               <div class="editor-header">
                 <h2>Piano Roll</h2>
                 <div class="editor-tools">
@@ -200,17 +203,20 @@
 
               <details class="advanced-json">
                 <summary>Advanced (Score JSON)</summary>
-                <textarea id="score-input" rows="10" spellcheck="false"></textarea>
+                <textarea id="score-input" rows="10" spellcheck="false" aria-label="Score JSON"></textarea>
               </details>
             </div>
 
             <!-- ── Live Tab ── -->
-            <div class="tab-content" id="tab-live">
+            <div class="tab-content" id="tab-live" role="tabpanel" aria-labelledby="tab-btn-live">
               <!-- Connection -->
               <div class="live-header">
                 <div class="live-controls">
-                  <button id="btn-live-toggle">Connect Live</button>
-                  <span id="live-status" class="live-badge off">Disconnected</span>
+                  <button type="button" id="btn-live-toggle">Connect Live</button>
+                  <span id="live-status" class="live-badge off" role="status" aria-live="polite">Disconnected</span>
+                  <label class="checkbox-label kbd-shortcuts-toggle">
+                    <input type="checkbox" id="live-kbd-shortcuts" checked> Keyboard shortcuts (A–Z)
+                  </label>
                 </div>
               </div>
 
@@ -284,11 +290,18 @@
 
               <!-- XY Pad (Timbre Morph + Breathiness) -->
               <div class="live-xy-pad-container">
-                <canvas id="xy-pad" width="200" height="200"></canvas>
+                <canvas
+                  id="xy-pad"
+                  width="200"
+                  height="200"
+                  tabindex="0"
+                  role="application"
+                  aria-label="Timbre blend and breathiness XY pad. Use arrow keys to adjust, Home to reset."
+                ></canvas>
                 <div class="xy-labels">
                   <span class="xy-label-x">Timbre blend &rarr;</span>
                   <span class="xy-label-y">&uarr; Breathiness</span>
-                  <span id="xy-readout">--</span>
+                  <span id="xy-readout" aria-live="polite">--</span>
                 </div>
               </div>
 
@@ -409,14 +422,14 @@
     </main>
     <audio id="audio-player" style="display: none;"></audio>
     
-    <div id="toast-container" class="toast-container"></div>
+    <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
     <!-- Compare Modal -->
-    <div id="compare-modal" class="modal" style="display: none;">
+    <div id="compare-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" style="display: none;">
       <div class="modal-content">
         <div class="modal-header">
-          <h2>A/B Compare</h2>
-          <button id="btn-close-compare">✕</button>
+          <h2 id="compare-modal-title">A/B Compare</h2>
+          <button type="button" id="btn-close-compare" aria-label="Close A/B Compare">✕</button>
         </div>
         <div class="compare-grid" id="compare-grid">
           <!-- Injected via JS -->
@@ -431,14 +444,14 @@
     --bg: #121212;
     --panel-bg: #1e1e1e;
     --panel-bg-elevated: #242424;
-    --text: #e0e0e0;
-    --text-muted: #888;
-    --text-dim: #666;
+    --text: #e6e8ec;
+    --text-muted: #a8adb5;
+    --text-dim: #9ca3af;
     --accent: #4a90e2;
     --accent-hover: #357abd;
     --accent-focus: #6ba9ea;
-    --border: #333;
-    --border-strong: #555;
+    --border: #636b78;
+    --border-strong: #8b949e;
     --error: #e74c3c;
     --error-bg: #3a1a18;
     --success: #2ecc71;
@@ -460,10 +473,10 @@
     --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-focus);
   }
 
-  /* Keyboard-only focus outline. Mouse clicks stay clean, but every
-     focusable widget surfaces a visible ring when reached via Tab. */
-  *:focus { outline: none; }
+  /* Visible keyboard focus ring (WCAG 2.2 SC 2.4.7 & Forced Colors safe). */
   *:focus-visible {
+    outline: 2px solid var(--accent-focus);
+    outline-offset: 2px;
     box-shadow: var(--focus-ring);
     border-radius: var(--radius-sm);
   }
@@ -472,8 +485,31 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
-  summary:focus-visible {
+  summary:focus-visible,
+  canvas:focus-visible {
+    outline: 2px solid var(--accent-focus);
+    outline-offset: 2px;
     box-shadow: var(--focus-ring);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--accent);
+    color: #fff;
+    padding: 0.5rem 1rem;
+    font-weight: 700;
+    z-index: 2000;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+  .skip-link:focus {
+    left: 1rem;
+    top: 1rem;
+  }
+  .header-shell {
+    padding-bottom: 0;
   }
 
   body {
@@ -502,10 +538,13 @@
   h1 { margin: 0; font-size: 1.5rem; }
   .header-left { display: flex; align-items: center; gap: 1rem; }
   .back-link {
-    color: #888;
+    color: var(--text-muted);
     text-decoration: none;
     font-size: 0.85rem;
     padding: 0.25rem 0.5rem;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
     border: 1px solid var(--border);
     border-radius: 4px;
     transition: all 0.2s;
@@ -760,7 +799,7 @@
     border-bottom: 1px solid var(--accent);
   }
   .bank-item-meta {
-    color: #888;
+    color: var(--text-muted);
     font-size: 0.75rem;
     display: flex;
     gap: 0.5rem;
@@ -771,9 +810,12 @@
     gap: 0.25rem;
   }
   .bank-item-actions button {
-    padding: 0.2rem 0.4rem;
+    padding: 0.25rem 0.5rem;
+    min-height: 24px;
+    min-width: 24px;
     font-size: 0.75rem;
     background: #333;
+    border: 1px solid var(--border);
   }
   .bank-item-actions button:hover { background: #555; }
 
@@ -899,7 +941,7 @@
     margin-bottom: 1rem;
   }
   .editor-header h2 { margin: 0; }
-  .hint { font-size: 0.8rem; color: #666; }
+  .hint { font-size: 0.8rem; color: var(--text-muted); }
 
   .piano-roll-container {
     width: 100%;
@@ -913,7 +955,7 @@
   .piano-roll-content {
     position: relative;
     background-image: linear-gradient(#222 1px, transparent 1px), linear-gradient(90deg, #222 1px, transparent 1px);
-    background-size: 100px 14px; /* 100px = 1sec, 14px = 1 semitone */
+    background-size: 100px 24px; /* 100px = 1sec, 24px = 1 semitone (WCAG 2.2 SC 2.5.8 target size) */
   }
   .pr-grid-line-h {
     position: absolute;
@@ -931,6 +973,8 @@
     position: absolute;
     background: var(--note-bg);
     border-radius: 2px;
+    min-height: 24px;
+    min-width: 24px;
     box-shadow: inset 0 0 0 1px rgba(0,0,0,0.5);
     cursor: move;
     user-select: none;
@@ -942,9 +986,10 @@
     right: 0;
     top: 0;
     bottom: 0;
-    width: 8px;
+    width: 12px;
+    min-height: 24px;
     cursor: ew-resize;
-    background: rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.25);
   }
 
   /* Note Inspector */
@@ -1602,6 +1647,44 @@
   .status-badge { font-weight: 600; }
   .status-badge.ok { color: #062a13; }
   .status-badge.error { color: #fff; }
+  .control-grid label,
+  .status-strip,
+  .lyric-bar label,
+  .tile .label,
+  .tile .sub-label,
+  .prov-config,
+  .tab-btn,
+  .live-controls-grid label,
+  .voice-info,
+  .live-midi-bar label,
+  .live-metronome-bar label,
+  .xy-labels,
+  .latency-readout,
+  .lt-label,
+  .midi-badge.off,
+  .live-badge.off,
+  .advanced-json summary {
+    color: var(--text-muted);
+  }
+  .kbd-shortcuts-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  /* WCAG 2.2 SC 2.3.3 Animation from Interactions / prefers-reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 </style>
 
 <script type="module" src="/src/main.ts"></script>

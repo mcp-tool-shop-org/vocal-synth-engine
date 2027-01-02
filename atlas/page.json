@@ -56,69 +56,38 @@
     "fileCounts": {
       "added": 1,
       "assigned": 0,
-      "changed": 9,
+      "changed": 4,
       "moved": 0,
-      "parts": 6,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "tests now imports scripts.",
+        "kind": "door",
+        "sentence": "CI now also runs tests/cockpit-a11y.test.ts.",
         "subjects": [
-          "tests",
-          "scripts"
+          ".github/workflows/ci.yml",
+          "tests/cockpit-a11y.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "CI now also checks scripts/generate-ref-wav.ts and tests/.",
+        "sentence": "Release now also runs tests/cockpit-a11y.test.ts.",
         "subjects": [
-          ".github/workflows/ci.yml",
-          "scripts/generate-ref-wav.ts",
-          "tests/"
+          ".github/workflows/release.yml",
+          "tests/cockpit-a11y.test.ts"
         ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "apps/cockpit/package-lock.json is now read by tests/wave-g8-remediation.test.ts.",
-        "subjects": [
-          "apps/cockpit/package-lock.json",
-          "tests/wave-g8-remediation.test.ts"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "scripts/generate-ref-wav.ts is now read by tests/wave-g8-remediation.test.ts and tsconfig.test.json.",
-        "subjects": [
-          "scripts/generate-ref-wav.ts",
-          "tests/wave-g8-remediation.test.ts",
-          "tsconfig.test.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "tsconfig.json is now also read by tsconfig.test.json.",
-        "subjects": [
-          "tsconfig.json",
-          "tsconfig.test.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 1 more new writer or reader of a place.",
-        "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "1 file added and 9 changed content, across 6 parts.",
+        "sentence": "1 file added and 4 changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "ac5f23a3a04091d4d50a48e7f60cc2563bd1f321",
-      "generatedAt": "2027-01-02T05:55:31.808Z"
+      "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf",
+      "generatedAt": "2027-01-02T07:36:53.990Z"
     },
     "unchanged": false
   },
@@ -127,9 +96,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf",
+  "commit": "239f2f068923bbc665393821ec96f57852e6c4d4",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly TypeScript (113 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
+  "derived": "10 parts, mostly TypeScript (114 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
   "doors": [
     {
       "builds": [
@@ -181,7 +150,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 30
+          "files": 31
         },
         {
           "boundary": "site",
@@ -195,6 +164,7 @@
         "src/server/index.prod.ts",
         "apps/cockpit/src/",
         "tests/ci-docker-contract.test.ts",
+        "tests/cockpit-a11y.test.ts",
         "tests/cross-domain-stage-c.test.ts",
         "tests/curves.test.ts",
         "tests/engine-determinism.test.ts",
@@ -223,8 +193,8 @@
         "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 32,
-      "runsMore": 31,
+      "runsCount": 33,
+      "runsMore": 32,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -262,7 +232,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 29
+          "files": 30
         },
         {
           "boundary": "site",
@@ -273,6 +243,7 @@
       "runs": [
         "scripts/verify.sh",
         "tests/ci-docker-contract.test.ts",
+        "tests/cockpit-a11y.test.ts",
         "tests/cross-domain-stage-c.test.ts",
         "tests/curves.test.ts",
         "tests/engine-determinism.test.ts",
@@ -301,8 +272,8 @@
         "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 29,
-      "runsMore": 26,
+      "runsCount": 30,
+      "runsMore": 27,
       "sends": [
         "publishes to npm",
         "creates a GitHub release"
@@ -762,7 +733,7 @@
       ]
     }
   ],
-  "generatedAt": "2027-01-02T07:36:53.990Z",
+  "generatedAt": "2027-01-02T09:53:57.282Z",
   "limits": [
     "1 write and 5 reads use paths built at run time and are not named here.",
     "28 writes and 36 reads go to the directory the command is run in (.vscockpit/, assets/, calib/ and 2 more places) or a path their caller passes, not to this repository.",
@@ -803,7 +774,7 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 34,
+  "testFiles": 35,
   "testedBy": {
     "cockpit": 0,
     "scripts": 1,

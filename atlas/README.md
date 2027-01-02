@@ -1,25 +1,21 @@
 # vocal-synth-engine: how it works
 
-Mapped at 2027-01-02 from commit c09db4d by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 239f2f0 by Atlas 1.28.0.
 
 ## What this is
 
-10 parts, mostly TypeScript (113 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.
+10 parts, mostly TypeScript (114 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.
 
-## What changed since 2027-01-02 (ac5f23a)
+## What changed since 2027-01-02 (c09db4d)
 
-- tests now imports scripts.
-- CI now also checks scripts/generate-ref-wav.ts and tests/.
-- apps/cockpit/package-lock.json is now read by tests/wave-g8-remediation.test.ts.
-- scripts/generate-ref-wav.ts is now read by tests/wave-g8-remediation.test.ts and tsconfig.test.json.
-- tsconfig.json is now also read by tsconfig.test.json.
-- And 1 more new writer or reader of a place.
-- 1 file added and 9 changed content, across 6 parts.
+- CI now also runs tests/cockpit-a11y.test.ts.
+- Release now also runs tests/cockpit-a11y.test.ts.
+- 1 file added and 4 changed content, across 3 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main touching 16 paths; on a schedule (`0 6 * * 1`), Monday at 06:00 UTC; or by hand. Runs scripts/bench-gate.mjs, scripts/dogfood-smoke.sh, src/server/index.prod.ts and 31 more; builds src/; checks scripts/generate-ref-wav.ts and tests/; packs apps/, apps/cockpit/package.json, package-lock.json and 3 more into an image.
-2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs scripts/verify.sh, tests/ci-docker-contract.test.ts, tests/cross-domain-stage-c.test.ts and 26 more; builds src/.
+1. **CI.** On a pull request to main; on a push to main touching 16 paths; on a schedule (`0 6 * * 1`), Monday at 06:00 UTC; or by hand. Runs scripts/bench-gate.mjs, scripts/dogfood-smoke.sh, src/server/index.prod.ts and 32 more; builds src/; checks scripts/generate-ref-wav.ts and tests/; packs apps/, apps/cockpit/package.json, package-lock.json and 3 more into an image.
+2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs scripts/verify.sh, tests/ci-docker-contract.test.ts, tests/cockpit-a11y.test.ts and 27 more; builds src/.
 3. **Dogfood.** On a push to main touching 4 paths; or by hand. On main, it runs scripts/dogfood-smoke.sh and src/server/index.prod.ts; builds src/.
 4. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 5. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`13 12 * * 2`), Tuesday at 12:13 UTC; or by hand. Runs no file this map can see.
@@ -37,7 +33,7 @@ Mapped at 2027-01-02 from commit c09db4d by Atlas 1.28.0.
 
 ## What happens through CI
 
-1. The workflow runs apps/cockpit/src/ in cockpit, scripts/bench-gate.mjs and scripts/dogfood-smoke.sh in scripts, src/server/index.prod.ts in src, and 28 files in tests; it builds src/ in src; it checks scripts/generate-ref-wav.ts in scripts and tests/ in tests; it packs apps/ and apps/cockpit/package.json in cockpit, package-lock.json, package.json and tsconfig.json in the repository root, and presets/ in presets into an image.
+1. The workflow runs apps/cockpit/src/ in cockpit, scripts/bench-gate.mjs and scripts/dogfood-smoke.sh in scripts, src/server/index.prod.ts in src, and 29 files in tests; it builds src/ in src; it checks scripts/generate-ref-wav.ts in scripts and tests/ in tests; it packs apps/ and apps/cockpit/package.json in cockpit, package-lock.json, package.json and tsconfig.json in the repository root, and presets/ in presets into an image.
 2. That reaches the site (1 file).
 3. It runs git.
 4. It uploads coverage to Codecov.
@@ -48,7 +44,7 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Release** runs scripts/verify.sh, tests/ci-docker-contract.test.ts, tests/cross-domain-stage-c.test.ts and 26 more, builds src/, reaches the site, publishes to npm, and creates a GitHub release.
+**Release** runs scripts/verify.sh, tests/ci-docker-contract.test.ts, tests/cockpit-a11y.test.ts and 27 more, builds src/, reaches the site, publishes to npm, and creates a GitHub release.
 
 **Dogfood** runs scripts/dogfood-smoke.sh and src/server/index.prod.ts on main, runs git, and sends a dispatch to mcp-tool-shop-org/dogfood-labs on main.
 
