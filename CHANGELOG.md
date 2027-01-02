@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.7] - 2027-01-02
+
+### Added
+- **Interactive WebAudio Formant Vowel Instrument (`site/`):** Added a real-time browser formant vowel synthesizer to the landing site with WCAG 2.2 AA landmarks, keyboard operability, ARIA semantics, contrast, target sizing, and `prefers-reduced-motion` support, alongside Starlight `docsLoader` Slate Emerald AA handbook tokens ([#78](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/78), [#83](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/83), [#84](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/84)).
+
+### Security & Hardening
+- **Render Caps, Finite WAV Guards, Preset Digests & Cockpit XSS Defense (`src/`, `apps/cockpit/`):** Enforced render duration and schema bounds, added finite-sample WAV and live-release `NaN` guards, bound preset provenance digests, hardened HTTP/WebSocket transport headers and Cockpit DOM escaping, and failed CI `dogfood` runs on server smoke errors ([#79](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/79), [#81](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/81), [#82](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/82)).
+
+### Performance & Fixed
+- **Synthesis Hot-Path Optimization & Sample-Rate Fidelity (`src/engine/`):** Cached voice presets, tracked `recordedSamples` in `O(1)`, removed per-chunk streaming SHA-256 and silent-voice synthesis overhead, preserved stereo WAV frame counts and custom renderer sample rates, seeded the reference WAV generator deterministically, and cleared `site/` audit advisories ([#77](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/77), [#80](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/80), [#83](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/83), [#85](https://github.com/mcp-tool-shop-org/vocal-synth-engine/pull/85)).
+
 ## [1.1.6] - 2026-12-11
 
 ### Fixed
