@@ -25,7 +25,7 @@
           "path": ".github/pull_request_template.md"
         },
         {
-          "hash": "e3d368457d41d24ce63cc68fa080839dd3121610ff9c05dd97fd3eebfc8cba95",
+          "hash": "5df7d7c893b24fea7339a20c5cbe81c0932a1e38711e9033bbd82a7439b8fc74",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -1294,6 +1294,10 @@
           "path": "tsconfig.json"
         },
         {
+          "hash": "d57917ba65bd7119cb7ebd311f471adbeb2e8dbdedf3748be9ff476e27a521a3",
+          "path": "tsconfig.test.json"
+        },
+        {
           "hash": "929d78fd73d467595af1ae77f696ba6e43613738aff959d557c49b0448f80080",
           "importNames": [
             {
@@ -1326,7 +1330,6 @@
       "origin": "authored",
       "role": "config",
       "testedBy": 1,
-      "testedByScript": true,
       "unresolvedSites": 0
     },
     {
@@ -1353,7 +1356,10 @@
           "path": "scripts/generate-dummy-preset.ts"
         },
         {
-          "hash": "d5efe83839febc87b4ab27a16b3842b682e2ca59bb4e38e737a756b744f172fc",
+          "exports": [
+            "generateRefAhSamples"
+          ],
+          "hash": "4543446b1664e28b6b30f695e7ef4416aad49d7806e45a77417c5319cd3013c2",
           "importNames": [
             {
               "form": "import",
@@ -1367,6 +1373,9 @@
               "specifier": "wavefile",
               "typeOnly": false
             }
+          ],
+          "importsFiles": [
+            "src/engine/curves.ts"
           ],
           "packages": [
             {
@@ -1691,7 +1700,10 @@
       "outsideReads": 1,
       "outsideWrites": 5,
       "role": "code",
-      "testedBy": 0,
+      "testRunners": [
+        "vitest"
+      ],
+      "testedBy": 1,
       "unresolvedSites": 0
     },
     {
@@ -1771,7 +1783,7 @@
           "path": "site/public/favicon.svg"
         },
         {
-          "hash": "a561dcc92e53708f0a9c57b1fbc9a06e080bda079863235fc4c799a1c63b6c50",
+          "hash": "ffd5d8b9fabd97af1ad9962f5ca0f697007b2e1335010526bb9bad258f1e90e4",
           "importsFiles": [
             "site/src/lib/formant-synth-core.mjs"
           ],
@@ -4657,73 +4669,69 @@
             {
               "in": "resolveRenderDirOr400",
               "kind": "catch",
-              "line": 42
+              "line": 40
             },
             {
               "in": "authorizeRenderRead",
               "kind": "catch",
-              "line": 90
+              "line": 88
             },
             {
               "in": "streamJsonFile",
               "kind": "catch",
-              "line": 121
+              "line": 119
             },
             {
               "in": "streamJsonFile",
               "kind": "catch",
-              "line": 128
+              "line": 126
             },
             {
               "kind": "catch",
-              "line": 218
+              "line": 216
             },
             {
               "kind": "catch",
-              "line": 236
+              "line": 234
             },
             {
               "kind": "catch",
-              "line": 261
+              "line": 254
             },
             {
               "kind": "catch",
-              "line": 301
-            },
-            {
-              "kind": "catch",
-              "line": 328
+              "line": 281
             },
             {
               "kind": "throw",
-              "line": 330
+              "line": 283
             },
             {
               "kind": "throw",
-              "line": 335
+              "line": 288
             },
             {
               "kind": "catch",
-              "line": 343
+              "line": 296
             },
             {
               "kind": "throw",
-              "line": 345
+              "line": 298
             },
             {
               "kind": "throw",
-              "line": 351
+              "line": 304
             },
             {
               "kind": "throw",
-              "line": 353
+              "line": 306
             },
             {
               "kind": "catch",
-              "line": 372
+              "line": 325
             }
           ],
-          "hash": "adc2e16814ddf67ea051d86a6fbbae2d34e198bb504f0571a8be48ca686ca731",
+          "hash": "3c41a72cd9d53621c89c355d3aa4b43da0ddd79602979143701b32437cf9b7b8",
           "importNames": [
             {
               "form": "import",
@@ -4739,7 +4747,7 @@
             },
             {
               "form": "import",
-              "line": 5,
+              "line": 4,
               "names": [
                 {
                   "name": "z"
@@ -5096,6 +5104,7 @@
             "isValidRenderId",
             "listRenders",
             "logBudgetIfNotable",
+            "promoteLastRender",
             "safeRenderDir",
             "saveLastRender",
             "saveRender",
@@ -5176,9 +5185,14 @@
               "in": "assertRenderBudget",
               "kind": "throw",
               "line": 498
+            },
+            {
+              "in": "promoteLastRender",
+              "kind": "catch",
+              "line": 545
             }
           ],
-          "hash": "0cc947521a88d6d95cb7776da31c5c9ad268fd6581e74eb3291f01e345158fcd",
+          "hash": "db1cb809223dbaaa06a738cbc05209ce7cfb23e0c0ae5b6da0fc23cb3fa1239a",
           "importsFiles": [
             "src/server/util/logger.ts"
           ],
@@ -5664,7 +5678,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ba680540fecede627e29acd6005151263cc824f9a0eed83f1b98e0be23a6b60a",
+          "hash": "93d73913fa0e4cac8eac087ecde38c763d5717ae7de22544db41bcaccdde7758",
           "importNames": [
             {
               "form": "import",
@@ -5694,9 +5708,11 @@
             "src/engine/LiveSynthEngine.ts",
             "src/preset/schema.ts",
             "src/types/score.ts",
-            "tests/helpers/index.ts"
+            "tests/helpers/index.ts",
+            "scripts/generate-ref-wav.ts"
           ],
           "importsFiles": [
+            "scripts/generate-ref-wav.ts",
             "src/engine/LiveSynthEngine.ts",
             "src/engine/StreamingVocalSynthEngine.ts",
             "src/preset/loader.ts",
@@ -5764,7 +5780,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "06811f9394b001550bca724cab511f484aefa48f5c6bae935a6876d9b3af4503",
+          "hash": "dffba28f7c23651f8e85a43425c3ce9efe9e25be25251483e7e334e7075977cd",
           "importNames": [
             {
               "form": "import",
@@ -6468,7 +6484,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "ce25d5ab46cc44069a7f2198e7709e0a0e5be87b8b83ba10d331d107b4fdba21",
+          "hash": "e3f56b0d7254f094ce3095cdfb832f3928252cc33d8751f066b22d3302a06fe6",
           "importNames": [
             {
               "form": "import",
@@ -6910,7 +6926,7 @@
           "testFramework": "vitest"
         },
         {
-          "hash": "2883c1111e684ff464a7ee70a2c69ebe5dbf3cc9a16192b22762432a2a90f0f6",
+          "hash": "1b4e5b3990d34907f55d654d968caeed80737f1a97bcc78afab6cfc2b5af856f",
           "importNames": [
             {
               "form": "import",
@@ -6951,6 +6967,7 @@
           ],
           "names": [
             "apps/cockpit/src/main.ts",
+            "scripts/generate-ref-wav.ts",
             "src/server/services/JamSessionManager.ts"
           ],
           "packages": [
@@ -7013,7 +7030,7 @@
   ],
   "doors": [
     {
-      "checksCount": 6,
+      "checksCount": 8,
       "commands": [
         {
           "dir": "",
@@ -7054,6 +7071,14 @@
             "npm"
           ],
           "step": "Build"
+        },
+        {
+          "dir": "",
+          "job": "lint-and-test",
+          "programs": [
+            "npx"
+          ],
+          "step": "Type-check tests"
         },
         {
           "dir": "",
@@ -7323,6 +7348,10 @@
         {
           "job": "lint-and-test",
           "path": "tsconfig.json"
+        },
+        {
+          "job": "lint-and-test",
+          "path": "tsconfig.test.json"
         }
       ],
       "name": "CI",
@@ -7348,7 +7377,7 @@
         {
           "boundary": "scripts",
           "depth": 0,
-          "files": 2
+          "files": 3
         },
         {
           "boundary": "src",
@@ -7358,7 +7387,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 29
+          "files": 30
         },
         {
           "boundary": "site",
@@ -7428,6 +7457,13 @@
           "runKind": "executes"
         },
         {
+          "job": "lint-and-test",
+          "matched": true,
+          "path": "scripts/generate-ref-wav.ts",
+          "runKind": "checks",
+          "via": "tsc tsconfig.test.json"
+        },
+        {
           "built": true,
           "directory": true,
           "job": "docker",
@@ -7455,6 +7491,14 @@
           "path": "src/server/index.prod.ts",
           "runKind": "executes",
           "via": "scripts/dogfood-smoke.sh"
+        },
+        {
+          "directory": true,
+          "job": "lint-and-test",
+          "matched": true,
+          "path": "tests/",
+          "runKind": "checks",
+          "via": "tsc tsconfig.test.json"
         },
         {
           "job": "bench-gate",
@@ -7856,7 +7900,7 @@
           "via": "docker build Dockerfile"
         }
       ],
-      "runsCount": 39,
+      "runsCount": 41,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -8549,7 +8593,7 @@
         {
           "boundary": "scripts",
           "depth": 0,
-          "files": 1
+          "files": 2
         },
         {
           "boundary": "src",
@@ -9448,6 +9492,12 @@
       "from": "tests",
       "fromTests": true,
       "kind": "file",
+      "to": "scripts"
+    },
+    {
+      "from": "tests",
+      "fromTests": true,
+      "kind": "file",
       "to": "site"
     },
     {
@@ -9459,8 +9509,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "ac5f23a3a04091d4d50a48e7f60cc2563bd1f321",
-    "tracked": 384
+    "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf",
+    "tracked": 385
   },
   "landings": [
     {
@@ -9543,6 +9593,18 @@
         }
       ],
       "target": "README.md",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "apps/cockpit/package-lock.json",
       "writers": []
     },
     {
@@ -9659,9 +9721,29 @@
       "writers": [
         {
           "by": "scripts/generate-ref-wav.ts",
-          "confidence": "ast"
+          "confidence": "ast",
+          "unless": [
+            "main"
+          ]
         }
       ]
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "readFileSync",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "tsconfig.test.json",
+          "call": "literal",
+          "confidence": "text"
+        }
+      ],
+      "target": "scripts/generate-ref-wav.ts",
+      "writers": []
     },
     {
       "readers": [
@@ -9809,9 +9891,30 @@
         {
           "by": ".github/workflows/release.yml",
           "confidence": "config"
+        },
+        {
+          "by": "tsconfig.test.json",
+          "call": "literal",
+          "confidence": "text"
         }
       ],
       "target": "tsconfig.json",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": ".github/workflows/ci.yml",
+          "confidence": "config"
+        },
+        {
+          "by": "tests/wave-g8-remediation.test.ts",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "tsconfig.test.json",
       "writers": []
     }
   ],
@@ -10158,7 +10261,7 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 33,
+  "testFiles": 34,
   "unassigned": [],
   "unseen": [
     {

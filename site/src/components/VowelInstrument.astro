@@ -1275,22 +1275,25 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     align-items: center;
     gap: 0.45rem;
     background: #0f1215;
-    border: 1px solid #2d333b;
+    border: 1px solid #788392;
     border-radius: 8px;
     padding: 0.28rem 0.55rem;
   }
 
   .vs-vol-slider {
     width: 4.5rem;
+    min-height: 24px;
     accent-color: #34d399;
     cursor: pointer;
   }
 
   .vs-mute-btn {
     background: #1e2328;
-    border: 1px solid #3f4752;
+    border: 1px solid #788392;
     color: #dfe2e7;
     border-radius: 5px;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.2rem 0.55rem;
     font-size: 0.75rem;
     font-weight: 600;
@@ -1340,7 +1343,7 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
   .vs-preset-chip,
   .vs-quick-btn {
     background: #1e2328;
-    border: 1px solid #3f4752;
+    border: 1px solid #788392;
     color: #dfe2e7;
     border-radius: 6px;
     padding: 0.32rem 0.7rem;
@@ -1732,7 +1735,7 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
   .vs-key-white {
     flex: 1;
     background: #242a30;
-    border: 1px solid #3f4752;
+    border: 1px solid #788392;
     border-radius: 0 0 6px 6px;
     color: #dfe2e7;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1747,7 +1750,7 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
 
   .vs-key-white:hover {
     background: #2f3740;
-    border-color: #636b78;
+    border-color: #a8abb0;
   }
 
   .vs-key-white.is-active {
@@ -1761,9 +1764,10 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     position: absolute;
     top: 0;
     height: 3rem;
+    min-width: 24px;
     width: 7.4%;
     background: #0f1215;
-    border: 1px solid #4b535e;
+    border: 1px solid #788392;
     border-radius: 0 0 5px 5px;
     cursor: pointer;
     z-index: 2;
@@ -1828,6 +1832,7 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
 
   .vs-range {
     width: 100%;
+    min-height: 24px;
     accent-color: #34d399;
     cursor: pointer;
   }
@@ -1908,9 +1913,11 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
 
   .vs-copy-btn {
     background: #1e2328;
-    border: 1px solid #3f4752;
+    border: 1px solid #788392;
     color: #eff1f4;
     border-radius: 6px;
+    min-width: 24px;
+    min-height: 24px;
     padding: 0.3rem 0.7rem;
     font-size: 0.75rem;
     font-weight: 600;

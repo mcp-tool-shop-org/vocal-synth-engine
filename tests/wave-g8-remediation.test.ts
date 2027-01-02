@@ -220,12 +220,19 @@ describe('Wave G8 remediation — vocal-synth-engine', () => {
   });
 
   describe('Cockpit XSS/a11y, Starlight Light Mode, VowelInstrument, determinism & CI contracts', () => {
-    it('removes unseeded Math.random() from src/ and escapes untrusted cockpit metadata', () => {
+    it('removes unseeded Math.random() from src/ and scripts/ and escapes untrusted cockpit metadata', () => {
       const jamMgr = fs.readFileSync(
         path.join(ROOT, 'src', 'server', 'services', 'JamSessionManager.ts'),
         'utf8',
       );
       expect(jamMgr).not.toContain('Math.random()');
+
+      const refWavScript = fs.readFileSync(
+        path.join(ROOT, 'scripts', 'generate-ref-wav.ts'),
+        'utf8',
+      );
+      expect(refWavScript).not.toContain('Math.random()');
+      expect(refWavScript).toContain('xorshift32');
 
       const mainTs = fs.readFileSync(path.join(ROOT, 'apps', 'cockpit', 'src', 'main.ts'), 'utf8');
       expect(mainTs).toContain('function escapeHtml(');
@@ -255,6 +262,10 @@ describe('Wave G8 remediation — vocal-synth-engine', () => {
       );
       expect(vowel).toContain('id="vs-landmarks-layer"');
       expect(vowel).toContain('min-height: 24px;');
+      expect(vowel).toContain('min-width: 24px;');
+      // WCAG 2.2 SC 1.4.11: interactive controls must not use sub-2:1 border colors
+      expect(vowel).not.toContain('#3f4752');
+      expect(vowel).not.toContain('#4b535e');
       const padStart = vowel.indexOf('id="vs-vowel-pad"');
       const landmarksStart = vowel.indexOf('id="vs-landmarks-layer"');
       expect(padStart).toBeGreaterThan(-1);
@@ -277,6 +288,8 @@ describe('Wave G8 remediation — vocal-synth-engine', () => {
       const ci = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
       expect(ci).toContain('node-version: [20, 22, 24, 26]');
       expect(ci).toContain('apps/cockpit/tsconfig.json');
+      expect(ci).toContain('tsconfig.test.json');
+      expect(ci).toContain('apps/cockpit/package-lock.json');
     });
   });
 });
