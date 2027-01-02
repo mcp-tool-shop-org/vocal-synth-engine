@@ -49,7 +49,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "cockpit",
-      "qualifyingSourceCommits": 2,
+      "qualifyingSourceCommits": 3,
       "rebaseline": null
     },
     {
@@ -169,7 +169,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 10,
+      "qualifyingSourceCommits": 11,
       "rebaseline": null
     }
   ],
@@ -272,8 +272,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 1,
-        "lines": 1,
+        "commits": 2,
+        "lines": 152,
         "path": "apps/cockpit/index.html"
       },
       {
@@ -292,8 +292,8 @@
         "path": "apps/cockpit/src/auth.ts"
       },
       {
-        "commits": 2,
-        "lines": 121,
+        "commits": 3,
+        "lines": 285,
         "path": "apps/cockpit/src/main.ts"
       },
       {
@@ -302,8 +302,13 @@
         "path": "apps/cockpit/src/pages/index.astro"
       },
       {
-        "commits": 15,
-        "lines": 613,
+        "commits": 1,
+        "lines": 28,
+        "path": "apps/cockpit/tests/smoke.spec.ts"
+      },
+      {
+        "commits": 16,
+        "lines": 637,
         "path": "atlas/README.md"
       },
       {
@@ -312,18 +317,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 15,
-        "lines": 2380,
+        "commits": 16,
+        "lines": 2455,
         "path": "atlas/page.json"
       },
       {
-        "commits": 15,
-        "lines": 7529,
+        "commits": 16,
+        "lines": 7620,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 15,
-        "lines": 19643,
+        "commits": 16,
+        "lines": 19762,
         "path": "atlas/structure.json"
       },
       {
@@ -502,8 +507,8 @@
         "path": "site/src/site-config.ts"
       },
       {
-        "commits": 1,
-        "lines": 25,
+        "commits": 2,
+        "lines": 31,
         "path": "site/src/styles/global.css"
       },
       {
@@ -683,6 +688,11 @@
       },
       {
         "commits": 1,
+        "lines": 69,
+        "path": "tests/cockpit-a11y.test.ts"
+      },
+      {
+        "commits": 1,
         "lines": 20,
         "path": "tests/engine-determinism.test.ts"
       },
@@ -787,9 +797,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T09:53:57.282Z",
+  "generatedAt": "2027-01-02T15:22:12.208Z",
   "generatedFrom": {
-    "commit": "239f2f068923bbc665393821ec96f57852e6c4d4"
+    "commit": "dba0b52dfe56d8b69b8b9d630dfbb0ae857eba73"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -817,43 +827,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 11,
-      "shared": 11,
+      "either": 12,
+      "shared": 12,
       "strength": 1
     },
     {
@@ -881,16 +891,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2027-01-02T02:40:10-05:00",
-    "inScopeFiles": 391,
+    "headDate": "2027-01-02T05:03:12-05:00",
+    "inScopeFiles": 392,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 47,
+    "qualifyingCommits": 48,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T07:40:10.000Z",
+    "since": "2026-07-06T10:03:12.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

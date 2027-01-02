@@ -56,38 +56,38 @@
     "fileCounts": {
       "added": 1,
       "assigned": 0,
-      "changed": 4,
+      "changed": 6,
       "moved": 0,
-      "parts": 3,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI now also runs tests/cockpit-a11y.test.ts.",
+        "sentence": "CI now also runs tests/wave-g36-perf.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "tests/cockpit-a11y.test.ts"
+          "tests/wave-g36-perf.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Release now also runs tests/cockpit-a11y.test.ts.",
+        "sentence": "Release now also runs tests/wave-g36-perf.test.ts.",
         "subjects": [
           ".github/workflows/release.yml",
-          "tests/cockpit-a11y.test.ts"
+          "tests/wave-g36-perf.test.ts"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "1 file added and 4 changed content, across 3 parts.",
+        "sentence": "1 file added and 6 changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf",
-      "generatedAt": "2027-01-02T07:36:53.990Z"
+      "commit": "239f2f068923bbc665393821ec96f57852e6c4d4",
+      "generatedAt": "2027-01-02T09:53:57.282Z"
     },
     "unchanged": false
   },
@@ -96,9 +96,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "239f2f068923bbc665393821ec96f57852e6c4d4",
+  "commit": "dba0b52dfe56d8b69b8b9d630dfbb0ae857eba73",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly TypeScript (114 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
+  "derived": "10 parts, mostly TypeScript (115 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
   "doors": [
     {
       "builds": [
@@ -150,7 +150,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 31
+          "files": 32
         },
         {
           "boundary": "site",
@@ -190,11 +190,12 @@
         "tests/server-routes-services.test.ts",
         "tests/server-validation.test.ts",
         "tests/version-alignment.test.ts",
+        "tests/wave-g36-perf.test.ts",
         "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 33,
-      "runsMore": 32,
+      "runsCount": 34,
+      "runsMore": 33,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -232,7 +233,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 30
+          "files": 31
         },
         {
           "boundary": "site",
@@ -269,11 +270,12 @@
         "tests/server-routes-services.test.ts",
         "tests/server-validation.test.ts",
         "tests/version-alignment.test.ts",
+        "tests/wave-g36-perf.test.ts",
         "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 30,
-      "runsMore": 27,
+      "runsCount": 31,
+      "runsMore": 28,
       "sends": [
         "publishes to npm",
         "creates a GitHub release"
@@ -733,10 +735,10 @@
       ]
     }
   ],
-  "generatedAt": "2027-01-02T09:53:57.282Z",
+  "generatedAt": "2027-01-02T15:22:12.208Z",
   "limits": [
     "1 write and 5 reads use paths built at run time and are not named here.",
-    "28 writes and 36 reads go to the directory the command is run in (.vscockpit/, assets/, calib/ and 2 more places) or a path their caller passes, not to this repository.",
+    "28 writes and 38 reads go to the directory the command is run in (.vscockpit/, assets/, calib/ and 2 more places) or a path their caller passes, not to this repository.",
     "6 writes and 21 reads go to a path their caller passes, not to this repository.",
     "4 writes and 1 read go to the directory the command is run in, not to this repository.",
     "cockpit calls src over HTTP at 11 routes, a link no import shows: the map draws it, and no door's reach follows it.",
@@ -774,11 +776,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 35,
+  "testFiles": 36,
   "testedBy": {
     "cockpit": 0,
     "scripts": 1,
-    "src": 27
+    "src": 28
   },
   "testedCodeParts": 3,
   "unnamedWrites": 1,

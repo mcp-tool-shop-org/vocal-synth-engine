@@ -27,6 +27,7 @@ export interface RendererTelemetry {
 }
 
 export interface BlockRenderer {
+  readonly isNoiseGateOpen?: boolean;
   renderBlock(params: RenderParams, out: Float32Array): void;
   getTelemetryAndReset(): RendererTelemetry;
   resetPhase(): void;
@@ -51,8 +52,9 @@ export class MonophonicRenderer implements BlockRenderer {
   private hpfLastInput: number = 0;
   private hpfLastOutput: number = 0;
 
-  /** Running SHA-256 over emitted sample bytes (little-endian Float32). */
-  private hashState: Hash;
+  /** Running SHA-256 over emitted sample bytes (little-endian Float32), when enabled. */
+  private readonly enableTelemetryHash: boolean;
+  private hashState: Hash | null;
   /** Sample count since last getTelemetryAndReset(). */
   private samplesSeen: number = 0;
   /** Scratch buffer for streaming sample bytes into the hash. */
@@ -63,6 +65,7 @@ export class MonophonicRenderer implements BlockRenderer {
     rngSeed: number = 123456789,
     noiseGamma: number = 1.6,
     sampleRateHz: number = preset.manifest.sampleRateHz,
+    enableTelemetryHash: boolean = true,
   ) {
     if (!Number.isFinite(sampleRateHz) || sampleRateHz <= 0) {
       throw new RangeError('Renderer sampleRateHz must be finite and positive');
@@ -72,6 +75,7 @@ export class MonophonicRenderer implements BlockRenderer {
     this.invSampleRate = 1.0 / this.sampleRate;
     this.rngState = { seed: rngSeed };
     this.noiseGamma = noiseGamma;
+    this.enableTelemetryHash = enableTelemetryHash;
 
     // Find max harmonics across all timbres to size the phase array
     let maxH = 0;
@@ -81,10 +85,15 @@ export class MonophonicRenderer implements BlockRenderer {
     this.phases = new Float32Array(maxH);
     this.harmonicGains = new Float32Array(maxH);
 
-    this.hashState = createHash('sha256');
+    this.hashState = enableTelemetryHash ? createHash('sha256') : null;
     // Reusable buffer view for hashing — sized at construction since renderer
     // is per-voice and not shared across threads.
     this.hashScratch = Buffer.alloc(0);
+  }
+
+  /** Whether the release noise gate still has energy to decay on silent blocks. */
+  public get isNoiseGateOpen(): boolean {
+    return this.noiseGateGain > 0;
   }
 
   /** Reset rng to a fresh seed. Phases and hash state are NOT reset by this
@@ -276,25 +285,24 @@ export class MonophonicRenderer implements BlockRenderer {
       }
     }
 
-    // ── Determinism telemetry: stream the emitted block into a running SHA-256.
-    // We hash the raw Float32 little-endian byte representation so two engines
-    // constructed with identical state + inputs produce byte-identical digests.
-    // Sized lazily because numSamples can vary per call (rare; usually blockSize).
-    if (this.hashScratch.length < numSamples * 4) {
-      this.hashScratch = Buffer.alloc(numSamples * 4);
+    // ── Determinism telemetry: only stream SHA-256 when explicitly enabled.
+    if (this.hashState !== null) {
+      if (this.hashScratch.length < numSamples * 4) {
+        this.hashScratch = Buffer.alloc(numSamples * 4);
+      }
+      for (let i = 0; i < numSamples; i++) {
+        this.hashScratch.writeFloatLE(out[i], i * 4);
+      }
+      this.hashState.update(this.hashScratch.subarray(0, numSamples * 4));
     }
-    for (let i = 0; i < numSamples; i++) {
-      this.hashScratch.writeFloatLE(out[i], i * 4);
-    }
-    this.hashState.update(this.hashScratch.subarray(0, numSamples * 4));
     this.samplesSeen += numSamples;
   }
 
   getTelemetryAndReset(): RendererTelemetry {
-    const digest = this.hashState.digest('hex');
+    const digest = (this.hashState ?? createHash('sha256')).digest('hex');
     const samples = this.samplesSeen;
     // Reset for next telemetry window.
-    this.hashState = createHash('sha256');
+    this.hashState = this.enableTelemetryHash ? createHash('sha256') : null;
     this.samplesSeen = 0;
     return {
       determinismHash: `sha256:${digest}`,

@@ -6,7 +6,7 @@
  */
 
 import type { WebSocket } from 'ws';
-import { loadVoicePreset } from '../../preset/loader.js';
+import { loadVoicePresetCached } from '../../preset/loader.js';
 import { LoadedVoicePreset } from '../../preset/schema.js';
 import { LiveSynthEngine, LiveEngineConfig } from '../../engine/LiveSynthEngine.js';
 import { resolvePresetPath } from './renderScoreToWav.js';
@@ -80,6 +80,7 @@ export class LiveSession {
   // Recording state
   private recording: boolean = false;
   private recordBuffer: Float32Array[] = [];
+  private recordedSamples: number = 0;
   private eventLog: Array<{ t: number; type: string; [k: string]: any }> = [];
 
   // Rate limiter (sliding window)
@@ -149,6 +150,7 @@ export class LiveSession {
     this.engine = null;
     this.preset = null;
     this.recordBuffer = [];
+    this.recordedSamples = 0;
     this.audioFrameBuf = null;
     this.msgTimestamps = [];
   }
@@ -380,6 +382,7 @@ export class LiveSession {
     }
     this.recording = true;
     this.recordBuffer = [];
+    this.recordedSamples = 0;
     this.eventLog = [];
     this.send({
       type: 'record_status',
@@ -393,7 +396,7 @@ export class LiveSession {
     if (!this.recording) return;
     this.recording = false;
 
-    const totalSamples = this.recordBuffer.reduce((sum, b) => sum + b.length, 0);
+    const totalSamples = this.recordedSamples;
     const sampleRate = this.engine?.sampleRateHz ?? 48000;
     const durationSec = totalSamples / sampleRate;
 
@@ -409,6 +412,7 @@ export class LiveSession {
     if (!audio || audio.length === 0) {
       console.log('[live] Recording stopped with no audio');
       this.recordBuffer = [];
+      this.recordedSamples = 0;
       return;
     }
 
@@ -497,6 +501,7 @@ export class LiveSession {
     }
 
     this.recordBuffer = [];
+    this.recordedSamples = 0;
     this.eventLog = [];
   }
 
@@ -505,20 +510,20 @@ export class LiveSession {
     if (!this.recording) return;
 
     const sampleRate = this.engine?.sampleRateHz ?? 48000;
-    const currentSamples = this.recordBuffer.reduce((sum, b) => sum + b.length, 0);
-    if (currentSamples / sampleRate >= MAX_RECORD_SEC) {
+    if (this.recordedSamples / sampleRate >= MAX_RECORD_SEC) {
       // Auto-stop at cap
       this.handleRecordStop();
       return;
     }
 
     this.recordBuffer.push(new Float32Array(block)); // copy
+    this.recordedSamples += block.length;
   }
 
   /** Get recorded audio as a single contiguous buffer. */
   getRecordedAudio(): Float32Array | null {
     if (this.recordBuffer.length === 0) return null;
-    const totalLen = this.recordBuffer.reduce((sum, b) => sum + b.length, 0);
+    const totalLen = this.recordedSamples;
     const out = new Float32Array(totalLen);
     let offset = 0;
     for (const block of this.recordBuffer) {
@@ -595,7 +600,7 @@ export class LiveSession {
 
       const t = this.engine.getTelemetryAndReset();
       const recordingSec = this.recording
-        ? this.recordBuffer.reduce((sum, b) => sum + b.length, 0) / this.engine.sampleRateHz
+        ? this.recordedSamples / this.engine.sampleRateHz
         : null;
 
       const msg: TelemetryMessage = {
@@ -623,7 +628,7 @@ export class LiveSession {
 
   private async loadPresetAndCreateEngine() {
     const manifestPath = resolvePresetPath(this.config.presetId);
-    this.preset = await loadVoicePreset(manifestPath);
+    this.preset = await loadVoicePresetCached(manifestPath);
 
     const timbres = Object.keys(this.preset.timbres);
     const defaultTimbre = this.config.defaultTimbre || timbres[0] || 'AH';

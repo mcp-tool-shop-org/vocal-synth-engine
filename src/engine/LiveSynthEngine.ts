@@ -152,7 +152,7 @@ export class LiveSynthEngine {
 
   private createVoice(index: number): LiveVoice {
     return {
-      renderer: new MonophonicRenderer(this.preset, this.config.rngSeed + index, undefined, this.config.sampleRateHz),
+      renderer: new MonophonicRenderer(this.preset, this.config.rngSeed + index, undefined, this.config.sampleRateHz, false),
       index,
       noteId: null,
       midi: 60,

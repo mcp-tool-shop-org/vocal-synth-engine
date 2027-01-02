@@ -205,17 +205,25 @@ export class StreamingVocalSynthEngine {
       ? REFERENCE_ALPHA
       : -Math.expm1(Math.log1p(-REFERENCE_ALPHA) * this.profileRateScale);
     this.preset = preset;
+    this.timbreIds = Object.keys(this.preset.timbres);
+    this.defaultBreathiness = {};
+    this.targetWeightsScratch = {};
+    for (const timbreId of this.timbreIds) {
+      this.defaultBreathiness[timbreId] = this.preset.timbres[timbreId]?.defaults.breathiness ?? 0.1;
+      this.targetWeightsScratch[timbreId] = 0;
+    }
     this.score = score;
     this.capacity = config.maxBlockSize ?? config.blockSize;
     this.voices = Array.from({ length: config.maxPolyphony }, (_, i) => ({
-      renderer: new MonophonicRenderer(preset, config.rngSeed + i, undefined, config.sampleRateHz),
+      renderer: new MonophonicRenderer(preset, config.rngSeed + i, undefined, config.sampleRateHz, false),
       activeNote: null,
       noteStartTime: 0,
       releaseEndTime: 0
     }));
+    this.voiceActiveInBlock = new Uint8Array(config.maxPolyphony);
 
     // Initialize smoothing state
-    for (const timbreId of Object.keys(this.preset.timbres)) {
+    for (const timbreId of this.timbreIds) {
       this.smoothedTimbreWeights[timbreId] = timbreId === config.defaultTimbre ? 1.0 : 0.0;
     }
 
@@ -253,6 +261,10 @@ export class StreamingVocalSynthEngine {
   /** EB-007: count of growBuffers fires for operators wanting structured
    *  visibility. Exposed via {@link getTelemetryAndReset}. */
   private growBuffersEventsAccum: number = 0;
+  private readonly timbreIds: TimbreId[];
+  private readonly defaultBreathiness: Record<TimbreId, number>;
+  private readonly targetWeightsScratch: Record<TimbreId, number>;
+  private readonly voiceActiveInBlock: Uint8Array;
 
   /** Grow the pre-allocated buffers to at least `n` samples. One-time cost
    *  per growth — subsequent renders at this size or smaller are alloc-free.
@@ -412,6 +424,8 @@ export class StreamingVocalSynthEngine {
     const sampleRate = this.config.sampleRateHz;
 
     // E-011: reuse pre-allocated voiceParams — zero out only the prefix we'll use.
+    const timbreIds = this.timbreIds;
+    this.voiceActiveInBlock.fill(0);
     for (let v = 0; v < this.voices.length; v++) {
       const vp = this.voiceParams[v];
       vp.f0Hz.fill(0, 0, numSamples);
@@ -420,12 +434,13 @@ export class StreamingVocalSynthEngine {
       vp.consonantAmp.fill(0, 0, numSamples);
       vp.consonantHpfCutoff.fill(0, 0, numSamples);
       vp.harmonicGain.fill(1.0, 0, numSamples);
-      for (const timbreId of Object.keys(this.preset.timbres)) {
-        vp.timbreWeights[timbreId].fill(0, 0, numSamples);
+      for (let ti = 0; ti < timbreIds.length; ti++) {
+        vp.timbreWeights[timbreIds[ti]].fill(0, 0, numSamples);
       }
     }
 
     const activeNotes = this.activeNoteSet;
+    const targetWeights = this.targetWeightsScratch;
 
     for (let i = 0; i < numSamples; i++) {
       const tSec = this.currentSample / sampleRate;
@@ -468,14 +483,14 @@ export class StreamingVocalSynthEngine {
       // 2. Phoneme lookup (shared across timbre + consonant logic)
       const activePhoneme = this.phonemes.length > 0 ? this.findActivePhoneme(tSec) : null;
 
-      // 3. Calculate global timbre weights
+      // 3. Calculate global timbre weights (reusing pre-allocated scratch & cached timbreIds)
       // Priority: lanes.timbreMorph > phoneme timbreHint > defaultTimbre
-      const targetWeights: Record<TimbreId, number> = {};
       let sumWeights = 0;
 
       if (this.score.lanes?.timbreMorph) {
         // Manual automation lanes (highest priority)
-        for (const id of Object.keys(this.preset.timbres)) {
+        for (let ti = 0; ti < timbreIds.length; ti++) {
+          const id = timbreIds[ti];
           const lane = this.score.lanes.timbreMorph[id];
           let w = lane ? interpAutomation(lane, tSec) : 0.0;
           w = Math.max(0, w);
@@ -507,27 +522,32 @@ export class StreamingVocalSynthEngine {
 
         if (blend) {
           // Apply blend weights — map AH/EE/OO keys to preset timbre names
-          for (const id of Object.keys(this.preset.timbres)) {
-            targetWeights[id] = (blend as any)[id] ?? 0.0;
-            sumWeights += targetWeights[id];
+          for (let ti = 0; ti < timbreIds.length; ti++) {
+            const id = timbreIds[ti];
+            const w = (blend as any)[id] ?? 0.0;
+            targetWeights[id] = w;
+            sumWeights += w;
           }
         } else {
           // No blend available — use default timbre
-          for (const id of Object.keys(this.preset.timbres)) {
+          for (let ti = 0; ti < timbreIds.length; ti++) {
+            const id = timbreIds[ti];
             targetWeights[id] = id === this.config.defaultTimbre ? 1.0 : 0.0;
           }
           sumWeights = 1.0;
         }
       } else {
         // No phonemes, no lanes — use default timbre
-        for (const id of Object.keys(this.preset.timbres)) {
+        for (let ti = 0; ti < timbreIds.length; ti++) {
+          const id = timbreIds[ti];
           targetWeights[id] = id === this.config.defaultTimbre ? 1.0 : 0.0;
         }
         sumWeights = 1.0;
       }
 
       const alpha = this.smoothingAlpha;
-      for (const id of Object.keys(this.preset.timbres)) {
+      for (let ti = 0; ti < timbreIds.length; ti++) {
+        const id = timbreIds[ti];
         const normalizedTarget = sumWeights > 0 ? targetWeights[id] / sumWeights : (id === this.config.defaultTimbre ? 1.0 : 0.0);
         this.smoothedTimbreWeights[id] += alpha * (normalizedTarget - this.smoothedTimbreWeights[id]);
       }
@@ -540,6 +560,7 @@ export class StreamingVocalSynthEngine {
         if (this.voicePan) this.voicePan[vIdx][i] = voice.activeNote?.pan ?? 0;
 
         if (voice.activeNote) {
+          this.voiceActiveInBlock[vIdx] = 1;
           const note = voice.activeNote;
 
           // Pitch
@@ -590,32 +611,26 @@ export class StreamingVocalSynthEngine {
 
           // Timbre (Note override or global)
           if (note.timbre) {
-            for (const id of Object.keys(this.preset.timbres)) {
+            for (let ti = 0; ti < timbreIds.length; ti++) {
+              const id = timbreIds[ti];
               params.timbreWeights[id][i] = id === note.timbre ? 1.0 : 0.0;
             }
           } else {
-            for (const id of Object.keys(this.preset.timbres)) {
+            for (let ti = 0; ti < timbreIds.length; ti++) {
+              const id = timbreIds[ti];
               params.timbreWeights[id][i] = this.smoothedTimbreWeights[id];
             }
           }
 
           // Breathiness
-          // FE-002: when score.lanes.breathiness is provided, the lane value
-          // OVERRIDES the timbre-derived breathiness mix for that sample (the
-          // operator authored an explicit breathy/clean target — respect it).
-          // Lane value is in [0, 1]; we clamp to that range so the parameter
-          // stays inside the renderer's expected domain. Missing lane → fall
-          // back to the per-timbre default-weighted mix that's always been
-          // the legacy behavior, so scores without the lane render byte-
-          // identical to pre-FE-002.
           if (this.score.lanes?.breathiness && this.score.lanes.breathiness.length > 0) {
             const raw = interpAutomation(this.score.lanes.breathiness, tSec);
             params.breathiness[i] = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
           } else {
             let currentBreathiness = 0;
-            for (const id of Object.keys(this.preset.timbres)) {
-              const defaultB = this.preset.timbres[id]?.defaults.breathiness ?? 0.1;
-              currentBreathiness += defaultB * params.timbreWeights[id][i];
+            for (let ti = 0; ti < timbreIds.length; ti++) {
+              const id = timbreIds[ti];
+              currentBreathiness += this.defaultBreathiness[id] * params.timbreWeights[id][i];
             }
             params.breathiness[i] = currentBreathiness;
           }
@@ -646,8 +661,8 @@ export class StreamingVocalSynthEngine {
         } else {
           params.f0Hz[i] = 0;
           params.amp[i] = 0;
-          for (const id of Object.keys(this.preset.timbres)) {
-            params.timbreWeights[id][i] = 0;
+          for (let ti = 0; ti < timbreIds.length; ti++) {
+            params.timbreWeights[timbreIds[ti]][i] = 0;
           }
           params.breathiness[i] = 0;
           params.consonantAmp[i] = 0;
@@ -661,9 +676,12 @@ export class StreamingVocalSynthEngine {
       this.currentSample++;
     }
 
-    // 4. Render and mix all voices (E-011: voiceOut is pre-allocated)
+    // 4. Render and mix all active voices (skip silent voices with closed noise gates)
     const voiceOut = this.voiceOut;
     for (let vIdx = 0; vIdx < this.voices.length; vIdx++) {
+      if (this.voiceActiveInBlock[vIdx] === 0 && this.voices[vIdx].renderer.isNoiseGateOpen === false) {
+        continue;
+      }
       voiceOut.fill(0, 0, numSamples);
       // The renderer expects the output buffer length to determine block size;
       // pass a subarray view when numSamples < capacity so we don't render
@@ -686,7 +704,8 @@ export class StreamingVocalSynthEngine {
       // otherwise the renderer's per-sample loop will read past `out.length`.
       if (numSamples !== this.capacity) {
         const tw: Record<string, Float32Array> = {};
-        for (const id of Object.keys(vp.timbreWeights)) {
+        for (let ti = 0; ti < timbreIds.length; ti++) {
+          const id = timbreIds[ti];
           tw[id] = vp.timbreWeights[id].subarray(0, numSamples);
         }
         params.timbreWeights = tw;
