@@ -32,11 +32,12 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Building needs no write scope, so a PR-triggered run never
     # carries pages:write or id-token:write. Only deploy asks.
     permissions:
@@ -49,10 +50,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
 
       - name: Install site dependencies
         working-directory: site
         run: npm ci
+
+      - name: Audit site dependencies
+        working-directory: site
+        run: npm audit --audit-level=high
+
+      - name: Type-check site
+        working-directory: site
+        run: npm run check
 
       - name: Build site
         working-directory: site

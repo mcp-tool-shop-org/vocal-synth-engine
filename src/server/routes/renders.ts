@@ -11,6 +11,7 @@ import {
   deleteRender,
   safeRenderDir,
   getRenderBudgetSnapshot,
+  assertRenderBudget,
   RenderBudgetError,
 } from "../storage/renderStore.js";
 import { getRenderQueue } from "../services/renderQueue.js";
@@ -246,11 +247,22 @@ const promoteLastSchema = z
   .object({ name: z.string().trim().min(1).max(200).optional() })
   .strict();
 
-rendersRouter.post("/promote-last", validateBody(promoteLastSchema), (req, res) => {
+rendersRouter.post("/promote-last", validateBody(promoteLastSchema), (req, res, next) => {
   try {
     const { name } = req.body as z.infer<typeof promoteLastSchema>;
     const lastDir = getRenderDir("last");
     if (!fs.existsSync(lastDir)) return res.status(404).json({ error: "No last render found" });
+
+    // Enforce storage budget BEFORE copying files so repeated promotions cannot exhaust disk.
+    let lastBytes = 0;
+    for (const entry of fs.readdirSync(lastDir)) {
+      try {
+        lastBytes += fs.statSync(path.join(lastDir, entry)).size;
+      } catch {
+        // Ignore transient or non-regular entries
+      }
+    }
+    assertRenderBudget(lastBytes);
 
     // S-016 / R-003 — promote-last must also use ISO timestamp + UUID slug
     // so two concurrent promote-last calls in the same millisecond don't
@@ -280,10 +292,16 @@ rendersRouter.post("/promote-last", validateBody(promoteLastSchema), (req, res) 
     meta.id = id;
     meta.name = name || `Untitled-${id}`;
     meta.createdAt = createdAt;
+    if ((req as any).userId) {
+      meta.createdBy = (req as any).userId;
+    }
     fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
 
     res.json({ ok: true, meta });
   } catch (err: any) {
+    if (err instanceof RenderBudgetError) {
+      return next(new HttpError(err.status, err.code, err.message, { hint: err.hint, details: err.details }));
+    }
     res.status(500).json({ error: err.message });
   }
 });
@@ -321,7 +339,7 @@ rendersRouter.post(
       const queue = getRenderQueue();
       let queued;
       try {
-        queued = queue.submit({ score, config, requestId: req.requestId });
+        queued = queue.submit({ score, config, requestId: req.requestId, createdBy: req.userId });
       } catch (err: any) {
         if (err?.code === 'RENDER_QUEUE_FULL') {
           throw new HttpError(503, err.code, err.message, {

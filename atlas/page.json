@@ -52,52 +52,69 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 3,
+      "added": 2,
       "assigned": 0,
-      "changed": 15,
+      "changed": 46,
       "moved": 0,
-      "parts": 5,
+      "parts": 6,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "CI's push trigger now also names `scripts/dogfood-smoke.sh`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI now also runs scripts/dogfood-smoke.sh and tests/renderer-output.test.ts.",
+        "sentence": "CI now also runs tests/wave-g8-remediation.test.ts.",
         "subjects": [
           ".github/workflows/ci.yml",
-          "scripts/dogfood-smoke.sh",
-          "tests/renderer-output.test.ts"
+          "tests/wave-g8-remediation.test.ts"
         ]
       },
       {
         "kind": "door",
-        "sentence": "Dogfood's push trigger now also names `scripts/dogfood-smoke.sh`.",
+        "sentence": "Release now also runs tests/wave-g8-remediation.test.ts.",
         "subjects": [
-          ".github/workflows/dogfood.yml"
+          ".github/workflows/release.yml",
+          "tests/wave-g8-remediation.test.ts"
         ]
       },
       {
-        "kind": "door",
-        "sentence": "And 2 more changes to doors.",
+        "kind": "landing",
+        "sentence": ".github/workflows/ci.yml is now also read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/dogfood.yml is now read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/dogfood.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": ".github/workflows/pages.yml is now read by tests/wave-g8-remediation.test.ts.",
+        "subjects": [
+          ".github/workflows/pages.yml",
+          "tests/wave-g8-remediation.test.ts"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 7 more new writers and readers of places.",
         "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "3 files added and 15 changed content, across 5 parts.",
+        "sentence": "2 files added and 46 changed content, across 6 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "040562080085c33a6c0b5d90966d4c72582d6769",
-      "generatedAt": "2026-12-29T13:15:25.403Z"
+      "commit": "6dabe4edc09a677117a53e270bbcf4b90fea2335",
+      "generatedAt": "2027-01-01T07:19:21.279Z"
     },
     "unchanged": false
   },
@@ -106,9 +123,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "6dabe4edc09a677117a53e270bbcf4b90fea2335",
+  "commit": "ac5f23a3a04091d4d50a48e7f60cc2563bd1f321",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly TypeScript (111 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
+  "derived": "10 parts, mostly TypeScript (113 files), JavaScript (4), Astro (3), shell (3), CSS (2), HTML (1) and Python (1). Work enters through 16 doors; the busiest is CI, which reaches 6 parts. It publishes to npm. It deploys a site to GitHub Pages. People run vocal-synth-engine-mcp, vse-analyze, vse-build-preset, vse-compare, vse-gen-vowel-wav, vse-inspect, vse-phonemize, vse-play-score, vse-resynth and vse-score-from-midi. People import @mcptoolshop/vocal-synth-engine.",
   "doors": [
     {
       "builds": [
@@ -152,12 +169,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 62
+          "files": 63
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 29
         },
         {
           "boundary": "site",
@@ -196,10 +213,11 @@
         "tests/server-routes-services.test.ts",
         "tests/server-validation.test.ts",
         "tests/version-alignment.test.ts",
+        "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 31,
-      "runsMore": 30,
+      "runsCount": 32,
+      "runsMore": 31,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -232,12 +250,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 62
+          "files": 63
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 29
         },
         {
           "boundary": "site",
@@ -273,10 +291,11 @@
         "tests/server-routes-services.test.ts",
         "tests/server-validation.test.ts",
         "tests/version-alignment.test.ts",
+        "tests/wave-g8-remediation.test.ts",
         "tests/ws-schema-fuzz.test.ts"
       ],
-      "runsCount": 28,
-      "runsMore": 25,
+      "runsCount": 29,
+      "runsMore": 26,
       "sends": [
         "publishes to npm",
         "creates a GitHub release"
@@ -324,7 +343,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 62
+          "files": 63
         }
       ],
       "runs": [],
@@ -408,7 +427,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 47
+          "files": 48
         }
       ],
       "runs": [
@@ -731,11 +750,11 @@
       ]
     }
   ],
-  "generatedAt": "2027-01-01T07:19:21.279Z",
+  "generatedAt": "2027-01-02T05:55:31.808Z",
   "limits": [
     "1 write and 5 reads use paths built at run time and are not named here.",
-    "28 writes and 34 reads go to the directory the command is run in (.vscockpit/, assets/, calib/ and 2 more places) or a path their caller passes, not to this repository.",
-    "6 writes and 20 reads go to a path their caller passes, not to this repository.",
+    "28 writes and 36 reads go to the directory the command is run in (.vscockpit/, assets/, calib/ and 2 more places) or a path their caller passes, not to this repository.",
+    "6 writes and 21 reads go to a path their caller passes, not to this repository.",
     "4 writes and 1 read go to the directory the command is run in, not to this repository.",
     "cockpit calls src over HTTP at 11 routes, a link no import shows: the map draws it, and no door's reach follows it.",
     "scripts calls src over HTTP at 1 route, a link no import shows: the map draws it, and no door's reach follows it.",
@@ -772,11 +791,11 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 32,
+  "testFiles": 33,
   "testedBy": {
     "cockpit": 0,
     "scripts": 0,
-    "src": 26
+    "src": 27
   },
   "testedCodeParts": 3,
   "unnamedWrites": 1,

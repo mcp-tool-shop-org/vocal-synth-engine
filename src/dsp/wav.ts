@@ -7,9 +7,19 @@ export const wavOptions = z.object({
   channels: z.union([z.literal(1), z.literal(2)]).optional(),
 });
 
+/** Reject NaN / ±Infinity samples before normalization or IEEE-float WAV encoding. */
+function assertFiniteSamples(samples: Float32Array): void {
+  for (let i = 0; i < samples.length; i++) {
+    if (!Number.isFinite(samples[i])) {
+      throw new RangeError(`WAV audio buffer contains non-finite sample at index ${i}`);
+    }
+  }
+}
+
 /** Preserve channel balance with one gain. Compare consecutive frames on
  * each channel so a panned signal does not register as a click. */
 export function normalizeAndMeasure(samples: Float32Array, channels: 1 | 2) {
+  assertFiniteSamples(samples);
   let peak = 0;
   for (let i = 0; i < samples.length; i++) {
     peak = Math.max(peak, Math.abs(samples[i]));
@@ -37,6 +47,7 @@ export function encodeFloatWav(samples: Float32Array, sampleRateHz: number, chan
   if (!Number.isInteger(sampleRateHz) || sampleRateHz <= 0 || sampleRateHz * channels * 4 > 0xffffffff) {
     throw new RangeError('Invalid WAV sample rate');
   }
+  assertFiniteSamples(samples);
   const wav = new wavefile.WaveFile();
   wav.fromScratch(channels, sampleRateHz, '32f', samples);
   // wavefile defaults to a 16-byte PCM fmt chunk and omits fact for float.

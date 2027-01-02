@@ -5,6 +5,15 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
   const DAEMON_URL = '';
 
+  function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   // Per-source blob URL cache for <audio> playback under auth.  When AUTH_TOKEN
   // is set the daemon's `requireAuth` middleware rejects <audio> requests
   // because the element cannot send Authorization headers.  We fetch the WAV
@@ -40,7 +49,24 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
   }
 
   // --- State ---
-  let score = {
+  interface CockpitNote {
+    id: string;
+    startSec: number;
+    durationSec: number;
+    midi: number;
+    velocity: number;
+    timbre?: string;
+    portamentoSec?: number;
+    breathiness?: number;
+    vibrato?: { rateHz: number; depthCents: number; onsetSec: number };
+  }
+  interface CockpitScore {
+    bpm: number;
+    notes: CockpitNote[];
+    lyrics?: { text: string; language?: string };
+    [key: string]: unknown;
+  }
+  let score: CockpitScore = {
     bpm: 120,
     notes: [
       { id: "n1", startSec: 0.0, durationSec: 0.5, midi: 60, velocity: 0.8, timbre: "AH" },
@@ -725,20 +751,22 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
         if (r.id === 'last') el.style.borderLeft = '3px solid var(--accent)';
         
         const dur = r.durationSec?.toFixed(2) || '0.00';
-        const commit = r.commit?.substring(0,7) || 'unknown';
+        const commit = escapeHtml(r.commit?.substring(0,7) || 'unknown');
+        const safeId = escapeHtml(r.id);
+        const safeName = escapeHtml(r.name);
         const pinIcon = r.pinned ? '⭐' : '☆';
         const isChecked = selectedForCompare.includes(r.id) ? 'checked' : '';
         
         const nameInput = r.id === 'last' 
-          ? `<span class="bank-item-name" style="display:inline-block; padding:2px 0;">${r.name}</span>`
-          : `<input type="text" class="bank-item-name" value="${r.name}" data-id="${r.id}">`;
+          ? `<span class="bank-item-name" style="display:inline-block; padding:2px 0;">${safeName}</span>`
+          : `<input type="text" class="bank-item-name" value="${safeName}" data-id="${safeId}">`;
 
-        const pinBtn = r.id === 'last' ? '' : `<button class="btn-bank-pin" data-id="${r.id}" data-pinned="${r.pinned ? 'true' : 'false'}" style="background:none;border:none;cursor:pointer;padding:0 0.5rem 0 0;">${pinIcon}</button>`;
-        const delBtn = r.id === 'last' ? '' : `<button class="btn-bank-del" data-id="${r.id}">🗑</button>`;
+        const pinBtn = r.id === 'last' ? '' : `<button class="btn-bank-pin" data-id="${safeId}" data-pinned="${r.pinned ? 'true' : 'false'}" style="background:none;border:none;cursor:pointer;padding:0 0.5rem 0 0;">${pinIcon}</button>`;
+        const delBtn = r.id === 'last' ? '' : `<button class="btn-bank-del" data-id="${safeId}">🗑</button>`;
 
         el.innerHTML = `
           <div class="bank-item-header">
-            <input type="checkbox" class="bank-item-compare" data-id="${r.id}" ${isChecked} style="margin-right: 0.5rem;">
+            <input type="checkbox" class="bank-item-compare" data-id="${safeId}" ${isChecked} style="margin-right: 0.5rem;">
             ${pinBtn}
             ${nameInput}
           </div>
@@ -747,8 +775,8 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
             <span class="hash">${commit}</span>
           </div>
           <div class="bank-item-actions">
-            <button class="btn-bank-play" data-id="${r.id}">▶ Play</button>
-            <button class="btn-bank-load" data-id="${r.id}" data-commit="${commit}">Load Score</button>
+            <button class="btn-bank-play" data-id="${safeId}">▶ Play</button>
+            <button class="btn-bank-load" data-id="${safeId}" data-commit="${commit}">Load Score</button>
             ${delBtn}
           </div>
         `;
@@ -871,22 +899,22 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
       compareGrid.innerHTML = `
         <div class="compare-col">
-          <h3>${m1.name}</h3>
+          <h3>${escapeHtml(m1.name)}</h3>
           <div class="compare-stat"><span>Duration</span> <span>${m1.durationSec?.toFixed(2)}s</span></div>
           <div class="compare-stat"><span>Peak dBFS</span> <span>${t1.peakDbfs !== undefined ? t1.peakDbfs.toFixed(1) : '--'} dB</span></div>
           <div class="compare-stat"><span>Max Δ (Clicks)</span> <span>${t1.maxAbsDelta?.toFixed(4) || '--'}</span></div>
           <div class="compare-stat"><span>Max Voices</span> <span>${t1.voicesMax || '--'}</span></div>
-          <div class="compare-stat"><span>Commit</span> <span class="hash">${m1.commit}</span></div>
-          <button class="btn-bank-play" data-id="${m1.id}" style="margin-top: 1rem;">▶ Play A</button>
+          <div class="compare-stat"><span>Commit</span> <span class="hash">${escapeHtml(m1.commit)}</span></div>
+          <button class="btn-bank-play" data-id="${escapeHtml(m1.id)}" style="margin-top: 1rem;">▶ Play A</button>
         </div>
         <div class="compare-col">
-          <h3>${m2.name}</h3>
+          <h3>${escapeHtml(m2.name)}</h3>
           <div class="compare-stat"><span>Duration</span> <span>${m2.durationSec?.toFixed(2)}s</span></div>
           <div class="compare-stat"><span>Peak dBFS</span> <span>${t2.peakDbfs !== undefined ? t2.peakDbfs.toFixed(1) : '--'} dB</span></div>
           <div class="compare-stat"><span>Max Δ (Clicks)</span> <span>${t2.maxAbsDelta?.toFixed(4) || '--'}</span></div>
           <div class="compare-stat"><span>Max Voices</span> <span>${t2.voicesMax || '--'}</span></div>
-          <div class="compare-stat"><span>Commit</span> <span class="hash">${m2.commit}</span></div>
-          <button class="btn-bank-play" data-id="${m2.id}" style="margin-top: 1rem;">▶ Play B</button>
+          <div class="compare-stat"><span>Commit</span> <span class="hash">${escapeHtml(m2.commit)}</span></div>
+          <button class="btn-bank-play" data-id="${escapeHtml(m2.id)}" style="margin-top: 1rem;">▶ Play B</button>
         </div>
         <div style="grid-column: 1 / -1;">
           <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem;">Waveform — A (blue) above, B (amber) below</div>
@@ -1394,11 +1422,11 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
   function updateVoiceInfo(preset: any) {
     if (!preset) { voiceInfo.textContent = ''; return; }
-    let html = preset.description || '';
+    let html = escapeHtml(preset.description || '');
     if (preset.tags && preset.tags.length > 0) {
       html += '<span class="voice-tags">';
       for (const tag of preset.tags) {
-        html += `<span class="voice-tag">${tag}</span>`;
+        html += `<span class="voice-tag">${escapeHtml(tag)}</span>`;
       }
       html += '</span>';
     }
@@ -1464,18 +1492,22 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     return [1,3,6,8,10].includes(midi % 12);
   }
 
-  // Render keyboard
+  // Render keyboard using semantic <button> controls for keyboard & screen-reader operability
   function renderLiveKeyboard() {
     liveKeyboard.innerHTML = '';
     const keyEntries = Object.entries(KEY_MAP).sort((a,b) => a[1] - b[1]);
 
     for (const [key, midi] of keyEntries) {
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type = 'button';
       const black = isBlackKey(midi);
+      const noteLabel = midiNoteName(midi);
       el.className = `key ${black ? 'black' : 'white'}`;
       el.dataset.midi = String(midi);
       el.dataset.key = key;
-      el.innerHTML = `<span>${midiNoteName(midi)}<br><small>${key.toUpperCase()}</small></span>`;
+      el.setAttribute('aria-label', `${noteLabel} (key ${key.toUpperCase()})`);
+      el.setAttribute('aria-pressed', 'false');
+      el.innerHTML = `<span>${noteLabel}<br><small>${key.toUpperCase()}</small></span>`;
 
       // Mouse events
       el.addEventListener('mousedown', (e) => {
@@ -1484,6 +1516,21 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
       });
       el.addEventListener('mouseup', () => triggerNoteOff(key));
       el.addEventListener('mouseleave', () => {
+        if (activeKeys.has(`key-${key}`)) triggerNoteOff(key);
+      });
+      el.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+          e.preventDefault();
+          triggerNoteOn(key, midi);
+        }
+      });
+      el.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerNoteOff(key);
+        }
+      });
+      el.addEventListener('blur', () => {
         if (activeKeys.has(`key-${key}`)) triggerNoteOff(key);
       });
 
@@ -1498,7 +1545,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     activeKeys.add(noteId);
 
     const el = liveKeyboard.querySelector(`[data-key="${key}"]`);
-    if (el) el.classList.add('active');
+    if (el) {
+      el.classList.add('active');
+      el.setAttribute('aria-pressed', 'true');
+    }
 
     const sendNote = () => {
       if (liveWs && liveConnected) {
@@ -1548,7 +1598,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
     activeKeys.delete(noteId);
     const el = liveKeyboard.querySelector(`[data-key="${key}"]`);
-    if (el) el.classList.remove('active');
+    if (el) {
+      el.classList.remove('active');
+      el.setAttribute('aria-pressed', 'false');
+    }
 
     if (liveWs && liveConnected) {
       liveWs.send(JSON.stringify({ type: 'note_off', noteId }));
@@ -1560,7 +1613,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
       activeKeys.delete(noteId);
       const key = noteId.replace('key-', '');
       const el = liveKeyboard.querySelector(`[data-key="${key}"]`);
-      if (el) el.classList.remove('active');
+      if (el) {
+        el.classList.remove('active');
+        el.setAttribute('aria-pressed', 'false');
+      }
       if (liveWs && liveConnected) {
         liveWs.send(JSON.stringify({ type: 'note_off', noteId }));
       }
@@ -1601,7 +1657,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     for (const noteId of activeKeys) {
       const key = noteId.replace('key-', '');
       const el = liveKeyboard.querySelector(`[data-key="${key}"]`);
-      if (el) el.classList.remove('active');
+      if (el) {
+        el.classList.remove('active');
+        el.setAttribute('aria-pressed', 'false');
+      }
     }
     activeKeys.clear();
     heldNoteOffs = [];
@@ -2068,7 +2127,10 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     for (const noteId of activeKeys) {
       const key = noteId.replace('key-', '');
       const el = liveKeyboard.querySelector(`[data-key="${key}"]`);
-      if (el) el.classList.remove('active');
+      if (el) {
+        el.classList.remove('active');
+        el.setAttribute('aria-pressed', 'false');
+      }
     }
     activeKeys.clear();
     heldNoteOffs = [];
