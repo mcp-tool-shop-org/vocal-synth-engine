@@ -103,7 +103,7 @@
           "path": "apps/cockpit/README.md"
         },
         {
-          "hash": "ac8409597593ff17e55f549158086c6252b89673f3c3cce4b617e246fd3fea29",
+          "hash": "226f13d43a7b003eb075aa583a4b50dc5274c6a7095a4085ad954b6c0a4c132c",
           "path": "apps/cockpit/index.html"
         },
         {
@@ -172,95 +172,95 @@
             {
               "in": "doPhonemize",
               "kind": "throw",
-              "line": 524
+              "line": 604
             },
             {
               "in": "doPhonemize",
               "kind": "catch",
-              "line": 537
+              "line": 617
             },
             {
               "kind": "catch",
-              "line": 707
+              "line": 787
             },
             {
               "in": "loadBank",
               "kind": "catch",
-              "line": 873
+              "line": 953
             },
             {
               "kind": "catch",
-              "line": 950
+              "line": 1032
             },
             {
               "in": "checkHealth",
               "kind": "throw",
-              "line": 975
+              "line": 1057
             },
             {
               "in": "checkHealth",
               "kind": "catch",
-              "line": 976
+              "line": 1058
             },
             {
               "in": "doRender",
               "kind": "catch",
-              "line": 1016
+              "line": 1098
             },
             {
               "in": "doRender",
               "kind": "throw",
-              "line": 1026
+              "line": 1108
             },
             {
               "in": "doRender",
               "kind": "throw",
-              "line": 1034
+              "line": 1116
             },
             {
               "in": "doRender",
               "kind": "throw",
-              "line": 1041
+              "line": 1123
             },
             {
               "in": "doSaveRender",
               "kind": "throw",
-              "line": 1125
+              "line": 1207
             },
             {
               "kind": "catch",
-              "line": 1137
+              "line": 1219
             },
             {
               "kind": "catch",
-              "line": 1146
+              "line": 1228
             },
             {
               "kind": "catch",
-              "line": 1152
+              "line": 1234
             },
             {
               "in": "loadPresets",
               "kind": "throw",
-              "line": 1181
+              "line": 1263
             },
             {
               "in": "loadPresets",
               "kind": "catch",
-              "line": 1204
+              "line": 1286
             },
             {
               "in": "connectLive",
               "kind": "catch",
-              "line": 2020
+              "line": 2140
             },
             {
               "in": "connectLive",
               "kind": "catch",
-              "line": 2106
+              "line": 2226
             }
           ],
-          "hash": "7c18f04d9bd334be80dbcb310fc40dd376e2a43fadbb36c9f062f587cd245334",
+          "hash": "37c9c9f3b544c008e071b60abc2aac7b9b81284de7d88605465e805456370ae0",
           "importsFiles": [
             "apps/cockpit/src/auth.ts",
             "apps/cockpit/src/waveform.ts"
@@ -294,7 +294,7 @@
           "path": "apps/cockpit/src/waveform.ts"
         },
         {
-          "hash": "6a4422f832cf33ab1396f94d0223a535ea8ce689ef95cfffb006d387ea4cfb97",
+          "hash": "9aceb4d50cdec212a1863fd61fc83a9b1265c32031ecf34aaf30dbd975e3c00b",
           "importNames": [
             {
               "form": "import",
@@ -2025,7 +2025,7 @@
           "path": "site/src/site-config.ts"
         },
         {
-          "hash": "6db5b268dbbabcf61b1ada29a0147bbb0444d8c93b89f96616fc00e35476650c",
+          "hash": "c98969d820f1c5cdfdd5c396810944061d3bd481c53c40efb173000ca25344df",
           "path": "site/src/styles/global.css"
         },
         {
@@ -5597,6 +5597,40 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "f644c6832dd5c78777522b0ff5e628482567f7eab28e3aff0b5b657f736d9df0",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "it"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "names": [
+            "apps/cockpit/src/main.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/cockpit-a11y.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "652442ee6ccbf548bd99f5bedffb8fe2501e0f41d997da1f8a3bbde17203e819",
           "importNames": [
             {
@@ -7387,7 +7421,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 30
+          "files": 31
         },
         {
           "boundary": "site",
@@ -7511,6 +7545,20 @@
           "job": "lint-and-test",
           "matched": true,
           "path": "tests/ci-docker-contract.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "bench-gate",
+          "matched": true,
+          "path": "tests/cockpit-a11y.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "lint-and-test",
+          "matched": true,
+          "path": "tests/cockpit-a11y.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -7900,7 +7948,7 @@
           "via": "docker build Dockerfile"
         }
       ],
-      "runsCount": 41,
+      "runsCount": 42,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7917,7 +7965,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 28,
+          "files": 29,
           "job": "lint-and-test",
           "junit": true,
           "runner": "vitest",
@@ -8603,7 +8651,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 29
+          "files": 30
         },
         {
           "boundary": "site",
@@ -8644,6 +8692,13 @@
           "job": "verify",
           "matched": true,
           "path": "tests/ci-docker-contract.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
+          "path": "tests/cockpit-a11y.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
         },
@@ -8837,7 +8892,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 30,
+      "runsCount": 31,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -8864,7 +8919,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 28,
+          "files": 29,
           "job": "verify",
           "runner": "vitest",
           "step": "Test",
@@ -9509,8 +9564,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "c09db4d0f888782fe7425d61625c92fc7d6a7edf",
-    "tracked": 385
+    "commit": "239f2f068923bbc665393821ec96f57852e6c4d4",
+    "tracked": 386
   },
   "landings": [
     {
@@ -10261,7 +10316,7 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 34,
+  "testFiles": 35,
   "unassigned": [],
   "unseen": [
     {

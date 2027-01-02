@@ -407,7 +407,41 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
   const compareGrid = document.getElementById('compare-grid')!;
   let selectedForCompare: string[] = [];
 
-  btnCloseCompare.addEventListener('click', () => compareModal.style.display = 'none');
+  let compareTriggerEl: HTMLElement | null = null;
+
+  function closeCompareModal() {
+    compareModal.style.display = 'none';
+    if (compareTriggerEl) {
+      compareTriggerEl.focus();
+      compareTriggerEl = null;
+    }
+  }
+
+  btnCloseCompare.addEventListener('click', closeCompareModal);
+  compareModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCompareModal();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusables = Array.from(
+        compareModal.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0]!;
+      const last = focusables[focusables.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
 
   // --- Toasts ---
   function showToast(msg: string) {
@@ -420,7 +454,7 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
   // --- Piano Roll Logic ---
   let timeScale = 100; // px per sec
-  const pitchScale = 14; // px per semitone
+  const pitchScale = 24; // px per semitone (>= 24px WCAG 2.2 SC 2.5.8 target size)
   const minMidi = 36; // C2
   const maxMidi = 84; // C6
   const numKeys = maxMidi - minMidi + 1;
@@ -466,15 +500,61 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
 
     score.notes.forEach(note => {
       const el = document.createElement('div');
-      el.className = `pr-note ${note.id === selectedNoteId ? 'selected' : ''}`;
+      const isSelected = note.id === selectedNoteId;
+      el.className = `pr-note ${isSelected ? 'selected' : ''}`;
       el.style.left = `${note.startSec * timeScale}px`;
-      el.style.width = `${note.durationSec * timeScale}px`;
+      el.style.width = `${Math.max(24, note.durationSec * timeScale)}px`;
       el.style.top = `${(maxMidi - note.midi) * pitchScale}px`;
       el.style.height = `${pitchScale}px`;
       el.dataset.id = note.id;
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-pressed', String(isSelected));
+      el.setAttribute(
+        'aria-label',
+        `Note ${midiNoteName(note.midi)}, start ${note.startSec.toFixed(1)}s, duration ${note.durationSec.toFixed(1)}s. Arrow keys move, Shift+Arrow resizes, Delete removes.`,
+      );
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          selectedNoteId = note.id;
+          updateUI();
+          (prContent.querySelector(`.pr-note[data-id="${note.id}"]`) as HTMLElement | null)?.focus();
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          selectedNoteId = note.id;
+          const delta = e.key === 'ArrowRight' ? 0.1 : -0.1;
+          if (e.shiftKey) {
+            note.durationSec = Math.max(0.1, Math.round((note.durationSec + delta) * 10) / 10);
+          } else {
+            note.startSec = Math.max(0, Math.round((note.startSec + delta) * 10) / 10);
+          }
+          updateUI();
+          (prContent.querySelector(`.pr-note[data-id="${note.id}"]`) as HTMLElement | null)?.focus();
+          return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          selectedNoteId = note.id;
+          const step = e.key === 'ArrowUp' ? 1 : -1;
+          note.midi = Math.max(minMidi, Math.min(maxMidi, note.midi + step));
+          updateUI();
+          (prContent.querySelector(`.pr-note[data-id="${note.id}"]`) as HTMLElement | null)?.focus();
+          return;
+        }
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          e.preventDefault();
+          score.notes = score.notes.filter(n => n.id !== note.id);
+          selectedNoteId = null;
+          updateUI();
+        }
+      });
 
       const handle = document.createElement('div');
       handle.className = 'pr-resize-handle';
+      handle.setAttribute('aria-hidden', 'true');
       el.appendChild(handle);
 
       prContent.appendChild(el);
@@ -759,14 +839,14 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
         
         const nameInput = r.id === 'last' 
           ? `<span class="bank-item-name" style="display:inline-block; padding:2px 0;">${safeName}</span>`
-          : `<input type="text" class="bank-item-name" value="${safeName}" data-id="${safeId}">`;
+          : `<input type="text" class="bank-item-name" value="${safeName}" data-id="${safeId}" aria-label="Rename render ${safeName}">`;
 
-        const pinBtn = r.id === 'last' ? '' : `<button class="btn-bank-pin" data-id="${safeId}" data-pinned="${r.pinned ? 'true' : 'false'}" style="background:none;border:none;cursor:pointer;padding:0 0.5rem 0 0;">${pinIcon}</button>`;
-        const delBtn = r.id === 'last' ? '' : `<button class="btn-bank-del" data-id="${safeId}">🗑</button>`;
+        const pinBtn = r.id === 'last' ? '' : `<button type="button" class="btn-bank-pin" data-id="${safeId}" data-pinned="${r.pinned ? 'true' : 'false'}" aria-label="${r.pinned ? 'Unpin' : 'Pin'} render ${safeName}" aria-pressed="${r.pinned ? 'true' : 'false'}" style="background:none;border:none;cursor:pointer;padding:0 0.5rem 0 0;min-width:24px;min-height:24px;">${pinIcon}</button>`;
+        const delBtn = r.id === 'last' ? '' : `<button type="button" class="btn-bank-del" data-id="${safeId}" aria-label="Delete render ${safeName}">🗑</button>`;
 
         el.innerHTML = `
           <div class="bank-item-header">
-            <input type="checkbox" class="bank-item-compare" data-id="${safeId}" ${isChecked} style="margin-right: 0.5rem;">
+            <input type="checkbox" class="bank-item-compare" data-id="${safeId}" ${isChecked} aria-label="Select render ${safeName} for compare" style="margin-right: 0.5rem;">
             ${pinBtn}
             ${nameInput}
           </div>
@@ -775,8 +855,8 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
             <span class="hash">${commit}</span>
           </div>
           <div class="bank-item-actions">
-            <button class="btn-bank-play" data-id="${safeId}">▶ Play</button>
-            <button class="btn-bank-load" data-id="${safeId}" data-commit="${commit}">Load Score</button>
+            <button type="button" class="btn-bank-play" data-id="${safeId}" aria-label="Play render ${safeName}">▶ Play</button>
+            <button type="button" class="btn-bank-load" data-id="${safeId}" data-commit="${commit}" aria-label="Load score from ${safeName}">Load Score</button>
             ${delBtn}
           </div>
         `;
@@ -930,7 +1010,9 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
         });
       });
 
+      compareTriggerEl = document.activeElement as HTMLElement | null;
       compareModal.style.display = 'flex';
+      (btnCloseCompare as HTMLElement).focus();
 
       // FCD-001: stacked A/B waveforms — fire after modal is visible so the
       // canvas has measured layout.
@@ -1241,15 +1323,38 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
   // ── TAB SWITCHING ─────────────────────────────────────────
   // ============================================================
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tabId = (btn as HTMLElement).dataset.tab!;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`tab-${tabId}`)!.classList.add('active');
+  const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+  function activateTab(btn: HTMLButtonElement, moveFocus = false) {
+    const tabId = btn.dataset.tab!;
+    tabButtons.forEach((b) => {
+      const selected = b === btn;
+      b.classList.toggle('active', selected);
+      b.setAttribute('aria-selected', String(selected));
+      b.tabIndex = selected ? 0 : -1;
+    });
+    document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+    document.getElementById(`tab-${tabId}`)!.classList.add('active');
+    if (moveFocus) btn.focus();
+  }
+
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => activateTab(btn));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const nextIdx = (idx + (e.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length;
+        activateTab(tabButtons[nextIdx]!, true);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        activateTab(tabButtons[0]!, true);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        activateTab(tabButtons[tabButtons.length - 1]!, true);
+      }
     });
   });
+
+  const liveKbdShortcuts = document.getElementById('live-kbd-shortcuts') as HTMLInputElement | null;
 
   // ============================================================
   // ── LIVE MODE ──────────────────────────────────────────────
@@ -1633,6 +1738,7 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA' || document.activeElement?.tagName === 'SELECT') return;
     if (e.repeat) return;
     if (!isLiveTabActive()) return;
+    if (liveKbdShortcuts && !liveKbdShortcuts.checked) return;
 
     const midi = KEY_MAP[e.key.toLowerCase()];
     if (midi !== undefined && liveConnected) {
@@ -1914,10 +2020,9 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     ctx.stroke();
   }
 
-  function updateXyPad(clientX: number, clientY: number) {
-    const rect = xyPad.getBoundingClientRect();
-    xyX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    xyY = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height)); // invert
+  function setXyNormalized(nx: number, ny: number) {
+    xyX = Math.max(0, Math.min(1, nx));
+    xyY = Math.max(0, Math.min(1, ny));
 
     // Update breathiness slider to match
     liveBreathinessInput.value = xyY.toFixed(2);
@@ -1929,7 +2034,7 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
     for (const [name, w] of Object.entries(weights)) {
       if (w > 0.01) readoutParts.push(`${name}: ${w.toFixed(2)}`);
     }
-    xyReadout.textContent = readoutParts.join(' | ') || '--';
+    xyReadout.textContent = readoutParts.join(' | ') || `X=${xyX.toFixed(2)} Y=${xyY.toFixed(2)}`;
 
     drawXyPad();
 
@@ -1939,6 +2044,13 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
       xyLastSendTime = now;
       liveWs.send(JSON.stringify({ type: 'timbre_morph', weights }));
     }
+  }
+
+  function updateXyPad(clientX: number, clientY: number) {
+    const rect = xyPad.getBoundingClientRect();
+    const nx = (clientX - rect.left) / rect.width;
+    const ny = 1 - (clientY - rect.top) / rect.height; // invert
+    setXyNormalized(nx, ny);
   }
 
   xyPad.addEventListener('pointerdown', (e) => {
@@ -1952,6 +2064,14 @@ import { decodeAudioFromUrl, drawStaticWaveform, drawComparisonWaveforms, LiveSc
   });
   xyPad.addEventListener('pointerup', () => { xyDragging = false; });
   xyPad.addEventListener('pointerleave', () => { xyDragging = false; });
+  xyPad.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.1 : 0.05;
+    if (e.key === 'ArrowRight') { e.preventDefault(); setXyNormalized(xyX + step, xyY); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); setXyNormalized(xyX - step, xyY); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setXyNormalized(xyX, xyY + step); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setXyNormalized(xyX, xyY - step); }
+    else if (e.key === 'Home') { e.preventDefault(); setXyNormalized(0.5, 0); }
+  });
 
   // Initial draw
   drawXyPad();
