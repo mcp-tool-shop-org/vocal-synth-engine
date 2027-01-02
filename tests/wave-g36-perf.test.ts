@@ -56,6 +56,8 @@ describe('Wave G36 DSP and session performance optimizations', () => {
       ],
     };
     const cfg = {
+      presetPath: PRESET_PATH,
+      deterministic: 'exact' as const,
       sampleRateHz: preset.manifest.sampleRateHz,
       blockSize: 256,
       maxPolyphony: 4,
