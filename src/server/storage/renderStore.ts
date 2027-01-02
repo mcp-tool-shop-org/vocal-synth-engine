@@ -525,3 +525,58 @@ export function logBudgetIfNotable(): void {
     );
   }
 }
+
+/**
+ * Promote the transient `last` render slot into a permanent render directory
+ * after enforcing storage budgets and stamping optional principal attribution.
+ * Returns `null` when no `last` render exists.
+ */
+export function promoteLastRender(args: {
+  name?: string;
+  createdBy?: string;
+}): RenderMeta | null {
+  const lastDir = getRenderDir('last');
+  if (!fs.existsSync(lastDir)) return null;
+
+  let lastBytes = 0;
+  for (const entry of fs.readdirSync(lastDir)) {
+    try {
+      lastBytes += fs.statSync(path.join(lastDir, entry)).size;
+    } catch {
+      // Ignore transient or non-regular entries
+    }
+  }
+  assertRenderBudget(lastBytes);
+
+  // S-016 / R-003 — ISO timestamp + UUID slug prevents same-ms collisions.
+  const createdAt = new Date().toISOString();
+  const slug = crypto.randomUUID().slice(0, 8);
+  let id = `${createdAt.replace(/[:.]/g, '-')}-${slug}`;
+  let newDir = getRenderDir(id);
+  if (fs.existsSync(newDir)) {
+    const altSlug = crypto.randomUUID().slice(0, 8);
+    id = `${createdAt.replace(/[:.]/g, '-')}-${altSlug}`;
+    newDir = getRenderDir(id);
+  }
+
+  fs.mkdirSync(newDir, { recursive: false });
+  for (const entry of fs.readdirSync(lastDir)) {
+    fs.cpSync(path.join(lastDir, entry), path.join(newDir, entry), {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+    });
+  }
+
+  const metaPath = path.join(newDir, 'meta.json');
+  const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as RenderMeta;
+  meta.id = id;
+  meta.name = args.name || `Untitled-${id}`;
+  meta.createdAt = createdAt;
+  if (args.createdBy) {
+    meta.createdBy = args.createdBy;
+  }
+  fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
+  logBudgetIfNotable();
+  return meta;
+}

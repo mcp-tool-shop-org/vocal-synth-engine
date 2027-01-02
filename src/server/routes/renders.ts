@@ -1,17 +1,15 @@
 import { Router } from "express";
 import fs from "fs";
 import path from "path";
-import { randomUUID } from "crypto";
 import { z } from "zod";
 import {
   listRenders,
-  getRenderDir,
   saveRender,
+  promoteLastRender,
   updateRenderMeta,
   deleteRender,
   safeRenderDir,
   getRenderBudgetSnapshot,
-  assertRenderBudget,
   RenderBudgetError,
 } from "../storage/renderStore.js";
 import { getRenderQueue } from "../services/renderQueue.js";
@@ -250,53 +248,8 @@ const promoteLastSchema = z
 rendersRouter.post("/promote-last", validateBody(promoteLastSchema), (req, res, next) => {
   try {
     const { name } = req.body as z.infer<typeof promoteLastSchema>;
-    const lastDir = getRenderDir("last");
-    if (!fs.existsSync(lastDir)) return res.status(404).json({ error: "No last render found" });
-
-    // Enforce storage budget BEFORE copying files so repeated promotions cannot exhaust disk.
-    let lastBytes = 0;
-    for (const entry of fs.readdirSync(lastDir)) {
-      try {
-        lastBytes += fs.statSync(path.join(lastDir, entry)).size;
-      } catch {
-        // Ignore transient or non-regular entries
-      }
-    }
-    assertRenderBudget(lastBytes);
-
-    // S-016 / R-003 — promote-last must also use ISO timestamp + UUID slug
-    // so two concurrent promote-last calls in the same millisecond don't
-    // collide on directory name (the same race S-016 fixed in saveRender).
-    const createdAt = new Date().toISOString();
-    const slug = randomUUID().slice(0, 8);
-    let id = `${createdAt.replace(/[:.]/g, "-")}-${slug}`;
-    let newDir = getRenderDir(id);
-    // Retry once with a fresh slug if EEXIST somehow occurs (very rare given UUID).
-    if (fs.existsSync(newDir)) {
-      const altSlug = randomUUID().slice(0, 8);
-      id = `${createdAt.replace(/[:.]/g, "-")}-${altSlug}`;
-      newDir = getRenderDir(id);
-    }
-
-    fs.mkdirSync(newDir, { recursive: false });
-    for (const entry of fs.readdirSync(lastDir)) {
-      fs.cpSync(path.join(lastDir, entry), path.join(newDir, entry), {
-        recursive: true,
-        force: false,
-        errorOnExist: true,
-      });
-    }
-
-    const metaPath = path.join(newDir, "meta.json");
-    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-    meta.id = id;
-    meta.name = name || `Untitled-${id}`;
-    meta.createdAt = createdAt;
-    if ((req as any).userId) {
-      meta.createdBy = (req as any).userId;
-    }
-    fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
-
+    const meta = promoteLastRender({ name, createdBy: (req as any).userId });
+    if (!meta) return res.status(404).json({ error: "No last render found" });
     res.json({ ok: true, meta });
   } catch (err: any) {
     if (err instanceof RenderBudgetError) {
