@@ -8,7 +8,7 @@
 import type { WebSocket } from 'ws';
 import { LiveSynthEngine } from '../../engine/LiveSynthEngine.js';
 import type { LiveEngineConfig } from '../../engine/LiveSynthEngine.js';
-import { loadVoicePreset } from '../../preset/loader.js';
+import { loadVoicePresetCached } from '../../preset/loader.js';
 import { resolvePresetPath } from './renderScoreToWav.js';
 import { saveRender } from '../storage/renderStore.js';
 import { exportEventTapeToWav } from './jamExport.js';
@@ -497,7 +497,7 @@ export class JamSession {
     const trackId = `track-${this.nextTrackNum++}`;
 
     const manifestPath = resolvePresetPath(msg.presetId);
-    const preset = await loadVoicePreset(manifestPath);
+    const preset = await loadVoicePresetCached(manifestPath);
 
     const timbres = Object.keys(preset.timbres);
     const defaultTimbre = msg.defaultTimbre || timbres[0] || 'AH';

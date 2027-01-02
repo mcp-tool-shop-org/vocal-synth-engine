@@ -3165,7 +3165,7 @@
               "line": 509
             }
           ],
-          "hash": "d41a46100135c9fb095d844a339b7b009f8da1f389d8efd83949b69ab593523a",
+          "hash": "20b2e6bb10d2a367c9364a7ecfb96f1f53350cdaa1a8ab63255253400e3aa3b3",
           "importOrder": [
             "src/preset/schema.ts",
             "src/engine/renderer.ts",
@@ -3228,20 +3228,20 @@
             {
               "in": "render",
               "kind": "throw",
-              "line": 384
+              "line": 396
             },
             {
               "in": "render",
               "kind": "throw",
-              "line": 392
+              "line": 404
             },
             {
               "in": "seek",
               "kind": "throw",
-              "line": 761
+              "line": 780
             }
           ],
-          "hash": "49c6c03918d203690f86a1e58c4c222ca85e50bf02583ca092ab6836ae65dd69",
+          "hash": "fe4c1350cc449764b6faf4e08a5a96c32ed56a14099fe789aae7cfff6224285e",
           "importOrder": [
             "src/types/score.ts",
             "src/preset/schema.ts",
@@ -3293,10 +3293,10 @@
             {
               "in": "constructor",
               "kind": "throw",
-              "line": 68
+              "line": 71
             }
           ],
-          "hash": "78f6693fa583b908f6d5579ac8253e7039289ce4769aea9a1a7cd5ebd320e4a2",
+          "hash": "362fed295ab921fedec314e054e0b0e00372a8e517dc568a990fe9aac11d649b",
           "importOrder": [
             "src/preset/schema.ts",
             "src/engine/curves.ts"
@@ -3591,8 +3591,10 @@
           "entry": "loadVoicePreset",
           "entryRule": 4,
           "exports": [
+            "clearVoicePresetCache",
             "computeAssetsHash",
-            "loadVoicePreset"
+            "loadVoicePreset",
+            "loadVoicePresetCached"
           ],
           "failurePaths": [
             {
@@ -3636,7 +3638,7 @@
               "line": 241
             }
           ],
-          "hash": "2ce5295ebf86c03cd62262ad8f54029a415e2751606ebbca8378f0609c3b2f69",
+          "hash": "09ab78ea482add06d5510a980dd9e7dc1c86b2613d9dbd9831347c61ba2dc527",
           "importsFiles": [
             "src/preset/schema.ts"
           ],
@@ -3656,6 +3658,22 @@
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
               "name": "loadVoicePreset"
+            },
+            {
+              "calls": [
+                {
+                  "line": 137,
+                  "name": "parse",
+                  "target": {
+                    "file": "src/preset/schema.ts"
+                  },
+                  "via": "loadVoicePreset"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "loadVoicePresetCached"
             }
           ]
         },
@@ -4794,7 +4812,7 @@
               "line": 340
             }
           ],
-          "hash": "15e1f45a41f713500a0b03149366e47b3025ad7c94a6ca27a34b1574024da2c0",
+          "hash": "7def3ea5d34bb20861cf44b79cdddc01e234ba5172bed9230544c6a2aba9ccb5",
           "importNames": [
             {
               "form": "import",
@@ -4877,20 +4895,20 @@
             {
               "in": "init",
               "kind": "catch",
-              "line": 109
+              "line": 110
             },
             {
               "in": "handleParamUpdate",
               "kind": "catch",
-              "line": 348
+              "line": 350
             },
             {
               "in": "handleRecordStop",
               "kind": "catch",
-              "line": 494
+              "line": 498
             }
           ],
-          "hash": "a035e38dab35bab9d2a58f17283eb0c5eed2c1a80f544d725280605d7fda0adf",
+          "hash": "09b7e077726472615d246d4f08000d11010a46845226fbc02f04ce73d02e80c7",
           "importNames": [
             {
               "form": "import",
@@ -5507,7 +5525,7 @@
           "writes": 0
         },
         {
-          "reads": 7,
+          "reads": 9,
           "where": [
             "caller",
             "cwd:presets/"
@@ -5537,13 +5555,13 @@
           "writes": 0
         }
       ],
-      "outsideReads": 57,
+      "outsideReads": 59,
       "outsideWrites": 33,
       "role": "code",
       "testRunners": [
         "vitest"
       ],
-      "testedBy": 27,
+      "testedBy": 28,
       "unresolvedSites": 0
     },
     {
@@ -6960,6 +6978,61 @@
           "testFramework": "vitest"
         },
         {
+          "hash": "359103e245b18050cd99a4d05487ab4cd4d34396c1ac13f149098e7982def5f1",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "describe"
+                },
+                {
+                  "name": "it"
+                },
+                {
+                  "name": "expect"
+                },
+                {
+                  "name": "beforeAll"
+                },
+                {
+                  "name": "beforeEach"
+                }
+              ],
+              "purl": "pkg:npm/vitest",
+              "specifier": "vitest",
+              "typeOnly": false
+            }
+          ],
+          "importOrder": [
+            "src/preset/loader.ts",
+            "src/engine/renderer.ts",
+            "src/engine/StreamingVocalSynthEngine.ts",
+            "src/server/services/LiveSession.ts",
+            "src/preset/schema.ts",
+            "src/types/score.ts",
+            "tests/helpers/index.ts"
+          ],
+          "importsFiles": [
+            "src/engine/StreamingVocalSynthEngine.ts",
+            "src/engine/renderer.ts",
+            "src/preset/loader.ts",
+            "src/preset/schema.ts",
+            "src/server/services/LiveSession.ts",
+            "src/types/score.ts",
+            "tests/helpers/index.ts"
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/vitest"
+            }
+          ],
+          "path": "tests/wave-g36-perf.test.ts",
+          "testFramework": "vitest"
+        },
+        {
           "hash": "1b4e5b3990d34907f55d654d968caeed80737f1a97bcc78afab6cfc2b5af856f",
           "importNames": [
             {
@@ -7421,7 +7494,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 31
+          "files": 32
         },
         {
           "boundary": "site",
@@ -7915,6 +7988,20 @@
         {
           "job": "bench-gate",
           "matched": true,
+          "path": "tests/wave-g36-perf.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "lint-and-test",
+          "matched": true,
+          "path": "tests/wave-g36-perf.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "bench-gate",
+          "matched": true,
           "path": "tests/wave-g8-remediation.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -7948,7 +8035,7 @@
           "via": "docker build Dockerfile"
         }
       ],
-      "runsCount": 42,
+      "runsCount": 43,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -7965,7 +8052,7 @@
         {
           "config": "vitest.config.ts",
           "coverage": true,
-          "files": 29,
+          "files": 30,
           "job": "lint-and-test",
           "junit": true,
           "runner": "vitest",
@@ -8651,7 +8738,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 30
+          "files": 31
         },
         {
           "boundary": "site",
@@ -8880,6 +8967,13 @@
         {
           "job": "verify",
           "matched": true,
+          "path": "tests/wave-g36-perf.test.ts",
+          "runKind": "executes",
+          "via": "vitest vitest.config.ts"
+        },
+        {
+          "job": "verify",
+          "matched": true,
           "path": "tests/wave-g8-remediation.test.ts",
           "runKind": "executes",
           "via": "vitest vitest.config.ts"
@@ -8892,7 +8986,7 @@
           "via": "vitest vitest.config.ts"
         }
       ],
-      "runsCount": 31,
+      "runsCount": 32,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -8919,7 +9013,7 @@
       "tests": [
         {
           "config": "vitest.config.ts",
-          "files": 29,
+          "files": 30,
           "job": "verify",
           "runner": "vitest",
           "step": "Test",
@@ -9564,8 +9658,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "239f2f068923bbc665393821ec96f57852e6c4d4",
-    "tracked": 386
+    "commit": "dba0b52dfe56d8b69b8b9d630dfbb0ae857eba73",
+    "tracked": 387
   },
   "landings": [
     {
@@ -10316,7 +10410,7 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 35,
+  "testFiles": 36,
   "unassigned": [],
   "unseen": [
     {

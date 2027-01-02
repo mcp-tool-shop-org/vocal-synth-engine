@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, resolve, sep, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
 import { VoicePresetSchema, LoadedVoicePreset, LoadedTimbre } from './schema.js';
@@ -247,4 +247,50 @@ export async function loadVoicePreset(manifestPath: string): Promise<LoadedVoice
     manifest,
     timbres,
   };
+}
+
+interface CachedPresetEntry {
+  mtimeMs: number;
+  size: number;
+  preset: LoadedVoicePreset;
+}
+
+const voicePresetCache = new Map<string, CachedPresetEntry>();
+const voicePresetInFlight = new Map<string, Promise<LoadedVoicePreset>>();
+
+/** Clear the shared in-memory voice preset cache (primarily for tests). */
+export function clearVoicePresetCache(): void {
+  voicePresetCache.clear();
+  voicePresetInFlight.clear();
+}
+
+/**
+ * Load a voice preset with mtime/size-keyed in-memory caching and in-flight
+ * deduplication so live WebSocket and jam sessions avoid re-reading and
+ * re-hashing static preset binaries from disk on every connection.
+ */
+export async function loadVoicePresetCached(manifestPath: string): Promise<LoadedVoicePreset> {
+  const key = resolve(manifestPath);
+  const st = await stat(key);
+  const cached = voicePresetCache.get(key);
+  if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
+    return cached.preset;
+  }
+
+  const inflight = voicePresetInFlight.get(key);
+  if (inflight) {
+    return inflight;
+  }
+
+  const loadPromise = loadVoicePreset(key)
+    .then((preset) => {
+      voicePresetCache.set(key, { mtimeMs: st.mtimeMs, size: st.size, preset });
+      return preset;
+    })
+    .finally(() => {
+      voicePresetInFlight.delete(key);
+    });
+
+  voicePresetInFlight.set(key, loadPromise);
+  return loadPromise;
 }
