@@ -6,7 +6,7 @@
  */
 
 import type { WebSocket } from 'ws';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { JamSession } from './JamSession.js';
 import type { JamSessionConfig } from './JamSession.js';
 import {
@@ -285,13 +285,15 @@ export class JamSessionManager {
     }
 
     const sessionId = randomUUID().slice(0, 8);
+    const defaultSeed =
+      createHash('sha256').update(sessionId).digest().readUInt32BE(0) & 0x7fffffff;
     const config: JamSessionConfig = {
       sessionId,
       bpm: msg.bpm ?? 120,
       timeSig: msg.timeSig ?? { num: 4, den: 4 },
       sampleRateHz: DEFAULT_SAMPLE_RATE,
       blockSize: msg.blockSize ?? 512,
-      seed: msg.seed ?? Math.floor(Math.random() * 2147483647),
+      seed: msg.seed ?? defaultSeed,
     };
 
     const session = new JamSession(config);

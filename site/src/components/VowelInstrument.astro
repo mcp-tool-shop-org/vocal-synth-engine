@@ -133,62 +133,67 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
               <span>900</span>
             </div>
 
-            <div
-              id="vs-vowel-pad"
-              class="vs-pad"
-              role="slider"
-              tabindex="0"
-              aria-label="2D F1 by F2 vowel space pad. Use Left and Right arrows for F2, Up and Down arrows for F1, Space to toggle sound."
-              aria-valuemin="250"
-              aria-valuemax="900"
-              aria-valuenow={initialProfile.freqs[0]}
-              aria-valuetext={`F1 ${initialProfile.freqs[0]} Hz, F2 ${initialProfile.freqs[1]} Hz, F3 ${initialProfile.freqs[2]} Hz, nearest vowel ${defaultVowel.id}`}
-            >
-              <!-- AH / EE / OO Timbre Triangle Guides -->
-              <svg class="vs-pad-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <polygon
-                  points={triPoints}
-                  fill="rgba(52, 211, 153, 0.05)"
-                  stroke="rgba(52, 211, 153, 0.35)"
-                  stroke-width="0.6"
-                  stroke-dasharray="2.2 2"
-                />
-                <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
-                <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
-              </svg>
-
-              <span class="vs-corner vs-corner-ee" aria-hidden="true">EE</span>
-              <span class="vs-corner vs-corner-oo" aria-hidden="true">OO</span>
-              <span class="vs-corner vs-corner-ah" aria-hidden="true">AH</span>
-
-              <!-- IPA / ARPAbet Landmark Buttons -->
-              {VOWEL_LANDMARKS.map((v) => {
-                const pos = baseFormantsToPadNorm(v.f1, v.f2);
-                const isDefault = v.id === defaultVowel.id;
-                return (
-                  <button
-                    type="button"
-                    class:list={['vs-landmark', isDefault && 'is-active']}
-                    style={`left: ${(pos.normX * 100).toFixed(1)}%; top: ${(pos.normY * 100).toFixed(1)}%;`}
-                    data-landmark-id={v.id}
-                    aria-label={`${v.id} ${v.ipa} as in ${v.example} (F1 ${v.f1} Hz, F2 ${v.f2} Hz)`}
-                  >
-                    <span class="vs-lm-id">{v.id}</span>
-                    <span class="vs-lm-ipa">{v.ipa}</span>
-                  </button>
-                );
-              })}
-
-              <!-- Draggable Crosshair Reticle -->
+            <div class="vs-pad-wrap">
               <div
-                id="vs-reticle"
-                class="vs-reticle"
-                style={`left: ${(initialNorm.normX * 100).toFixed(1)}%; top: ${(initialNorm.normY * 100).toFixed(1)}%;`}
-                aria-hidden="true"
+                id="vs-vowel-pad"
+                class="vs-pad"
+                role="slider"
+                tabindex="0"
+                aria-label="2D F1 by F2 vowel space pad. Use Left and Right arrows for F2, Up and Down arrows for F1, Space to toggle sound."
+                aria-valuemin="250"
+                aria-valuemax="900"
+                aria-valuenow={initialProfile.freqs[0]}
+                aria-valuetext={`F1 ${initialProfile.freqs[0]} Hz, F2 ${initialProfile.freqs[1]} Hz, F3 ${initialProfile.freqs[2]} Hz, nearest vowel ${defaultVowel.id}`}
               >
-                <div class="vs-reticle-ring">
-                  <div class="vs-reticle-dot"></div>
+                <!-- AH / EE / OO Timbre Triangle Guides -->
+                <svg class="vs-pad-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <polygon
+                    points={triPoints}
+                    fill="rgba(52, 211, 153, 0.05)"
+                    stroke="rgba(52, 211, 153, 0.35)"
+                    stroke-width="0.6"
+                    stroke-dasharray="2.2 2"
+                  />
+                  <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
+                  <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(45, 51, 59, 0.7)" stroke-width="0.4" />
+                </svg>
+
+                <span class="vs-corner vs-corner-ee" aria-hidden="true">EE</span>
+                <span class="vs-corner vs-corner-oo" aria-hidden="true">OO</span>
+                <span class="vs-corner vs-corner-ah" aria-hidden="true">AH</span>
+
+                <!-- Draggable Crosshair Reticle -->
+                <div
+                  id="vs-reticle"
+                  class="vs-reticle"
+                  style={`left: ${(initialNorm.normX * 100).toFixed(1)}%; top: ${(initialNorm.normY * 100).toFixed(1)}%;`}
+                  aria-hidden="true"
+                >
+                  <div class="vs-reticle-ring">
+                    <div class="vs-reticle-dot"></div>
+                  </div>
                 </div>
+              </div>
+
+              <!-- IPA / ARPAbet Landmark Buttons (sibling of role="slider" so no interactive descendants nest inside slider) -->
+              <div id="vs-landmarks-layer" class="vs-landmarks-layer" role="group" aria-label="IPA vowel landmarks">
+                {VOWEL_LANDMARKS.map((v) => {
+                  const pos = baseFormantsToPadNorm(v.f1, v.f2);
+                  const isDefault = v.id === defaultVowel.id;
+                  return (
+                    <button
+                      type="button"
+                      class:list={['vs-landmark', isDefault && 'is-active']}
+                      style={`left: ${(pos.normX * 100).toFixed(1)}%; top: ${(pos.normY * 100).toFixed(1)}%;`}
+                      data-landmark-id={v.id}
+                      aria-pressed={isDefault ? 'true' : 'false'}
+                      aria-label={`${v.id} ${v.ipa} as in ${v.example} (F1 ${v.f1} Hz, F2 ${v.f2} Hz)`}
+                    >
+                      <span class="vs-lm-id">{v.id}</span>
+                      <span class="vs-lm-ipa">{v.ipa}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -400,9 +405,9 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
   } from '../lib/formant-synth-core.mjs';
 
   (function initVowelInstrument() {
-    const pad = document.getElementById('vs-vowel-pad');
-    const reticle = document.getElementById('vs-reticle') as HTMLElement | null;
-    const canvas = document.getElementById('vs-spectrum-canvas') as HTMLCanvasElement | null;
+    const padRaw = document.getElementById('vs-vowel-pad');
+    const reticleRaw = document.getElementById('vs-reticle') as HTMLElement | null;
+    const canvasRaw = document.getElementById('vs-spectrum-canvas') as HTMLCanvasElement | null;
     const playBtn = document.getElementById('vs-play-btn') as HTMLButtonElement | null;
     const playLabel = document.getElementById('vs-play-label');
     const muteBtn = document.getElementById('vs-mute-btn') as HTMLButtonElement | null;
@@ -421,10 +426,10 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     const readF3 = document.getElementById('vs-read-f3');
     const notePill = document.getElementById('vs-note-pill');
 
-    const pitchSlider = document.getElementById('vs-slider-pitch') as HTMLInputElement | null;
-    const vibRateSlider = document.getElementById('vs-slider-vib-rate') as HTMLInputElement | null;
-    const vibDepthSlider = document.getElementById('vs-slider-vib-depth') as HTMLInputElement | null;
-    const breathSlider = document.getElementById('vs-slider-breath') as HTMLInputElement | null;
+    const pitchRaw = document.getElementById('vs-slider-pitch') as HTMLInputElement | null;
+    const vibRateRaw = document.getElementById('vs-slider-vib-rate') as HTMLInputElement | null;
+    const vibDepthRaw = document.getElementById('vs-slider-vib-depth') as HTMLInputElement | null;
+    const breathRaw = document.getElementById('vs-slider-breath') as HTMLInputElement | null;
 
     const valPitch = document.getElementById('vs-val-pitch');
     const valVibRate = document.getElementById('vs-val-vib-rate');
@@ -443,7 +448,14 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     const copyJsonBtn = document.getElementById('vs-copy-json') as HTMLButtonElement | null;
     const liveStatus = document.getElementById('vs-live-status');
 
-    if (!pad || !reticle || !canvas || !pitchSlider || !vibRateSlider || !vibDepthSlider || !breathSlider) return;
+    if (!padRaw || !reticleRaw || !canvasRaw || !pitchRaw || !vibRateRaw || !vibDepthRaw || !breathRaw) return;
+    const pad: HTMLElement = padRaw;
+    const reticle: HTMLElement = reticleRaw;
+    const canvas: HTMLCanvasElement = canvasRaw;
+    const pitchSlider: HTMLInputElement = pitchRaw;
+    const vibRateSlider: HTMLInputElement = vibRateRaw;
+    const vibDepthSlider: HTMLInputElement = vibDepthRaw;
+    const breathSlider: HTMLInputElement = breathRaw;
 
     const initPreset = getPresetById('default-voice');
     const initVowel = getVowelById('AA');
@@ -780,7 +792,9 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
 
       // Highlight nearest landmark & quick vowel
       document.querySelectorAll('[data-landmark-id]').forEach((el) => {
-        el.classList.toggle('is-active', el.getAttribute('data-landmark-id') === vowel.id);
+        const active = el.getAttribute('data-landmark-id') === vowel.id;
+        el.classList.toggle('is-active', active);
+        el.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
       document.querySelectorAll('[data-quick-vowel]').forEach((el) => {
         const active = el.getAttribute('data-quick-vowel') === vowel.id;
@@ -945,17 +959,21 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
       updateAll();
     }
 
-    pad.addEventListener('pointerdown', (e) => {
-      const landmark = (e.target as Element).closest('[data-landmark-id]');
-      if (landmark) {
+    const landmarksLayer = document.getElementById('vs-landmarks-layer');
+    if (landmarksLayer) {
+      landmarksLayer.addEventListener('click', (e) => {
+        const landmark = (e.target as Element).closest('[data-landmark-id]');
+        if (!landmark) return;
         const v = getVowelById(landmark.getAttribute('data-landmark-id') || 'AA');
         state.baseF1 = v.f1;
         state.baseF2 = v.f2;
         updateAll();
         void briefAudition(420);
         announce(`Snapped to vowel ${v.id} ${v.ipa}.`);
-        return;
-      }
+      });
+    }
+
+    pad.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       pad.focus();
       pad.setPointerCapture(e.pointerId);
@@ -1470,16 +1488,29 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     font-weight: 600;
   }
 
-  .vs-pad {
+  .vs-pad-wrap {
     position: relative;
     flex: 1;
+    min-width: 0;
+  }
+
+  .vs-landmarks-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .vs-pad {
+    position: relative;
+    width: 100%;
     height: 22rem;
     background-color: #1e2328;
     background-image:
       linear-gradient(to right, rgba(45, 51, 59, 0.55) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(45, 51, 59, 0.55) 1px, transparent 1px);
     background-size: 20% 20%;
-    border: 1px solid #3f4752;
+    border: 1px solid #788392;
     border-radius: 8px;
     cursor: crosshair;
     overflow: hidden;
@@ -1519,16 +1550,20 @@ const quickVowels = QUICK_VOWEL_IDS.map((id) => getVowelById(id));
     transform: translate(-50%, -50%);
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.25rem;
-    padding: 0.16rem 0.42rem;
-    background: rgba(15, 18, 21, 0.88);
-    border: 1px solid #3f4752;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0.2rem 0.45rem;
+    background: rgba(15, 18, 21, 0.94);
+    border: 1px solid #788392;
     border-radius: 5px;
-    color: #dfe2e7;
+    color: #eff1f4;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.72rem;
     white-space: nowrap;
     cursor: pointer;
+    pointer-events: auto;
     z-index: 2;
     transition: border-color 100ms ease-out, background 100ms ease-out;
   }

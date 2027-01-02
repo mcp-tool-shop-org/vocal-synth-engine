@@ -39,6 +39,8 @@ export interface RenderJobRequest {
   score: any;
   config: any;
   requestId?: string;
+  /** FS-002 — authenticated principal id for per-user job cancel/SSE isolation. */
+  createdBy?: string;
 }
 
 export interface RenderJobResult {
@@ -89,6 +91,7 @@ export class RenderQueue extends EventEmitter {
   // Hard cap so a misbehaving client can't flood the queue and OOM us.
   private readonly maxQueueDepth: number;
   private readonly presetCache: Map<string, any> = new Map();
+  private readonly jobOwners: Map<string, string> = new Map();
 
   constructor() {
     super();
@@ -114,6 +117,10 @@ export class RenderQueue extends EventEmitter {
     return !this.shuttingDown;
   }
 
+  getJobOwner(jobId: string): string | undefined {
+    return this.jobOwners.get(jobId);
+  }
+
   submit(req: RenderJobRequest): { jobId: string; promise: Promise<RenderJobResult> } {
     if (this.shuttingDown) {
       const err: any = new Error('Server is shutting down — render queue closed');
@@ -131,6 +138,13 @@ export class RenderQueue extends EventEmitter {
       throw err;
     }
     const jobId = req.jobId || `job_${randomUUID().slice(0, 12)}`;
+    if (req.createdBy) {
+      this.jobOwners.set(jobId, req.createdBy);
+      if (this.jobOwners.size > 1000) {
+        const oldest = this.jobOwners.keys().next().value;
+        if (oldest) this.jobOwners.delete(oldest);
+      }
+    }
     const promise = new Promise<RenderJobResult>((resolve, reject) => {
       const job: QueuedJob = {
         jobId,

@@ -21,6 +21,17 @@ import { getRenderBudgetSnapshot } from './storage/renderStore.js';
 export function createApp() {
   const app = express();
 
+  // Baseline HTTP security headers on all responses (defends against MIME
+  // sniffing, clickjacking, referrer leakage, and cross-origin resource reads).
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    next();
+  });
+
   // SB-006: requestId FIRST so every downstream middleware (logger, error
   // handler, rate limiter, validators) can attach it to whatever they emit.
   app.use(requestIdMiddleware);

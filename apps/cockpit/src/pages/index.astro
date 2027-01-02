@@ -850,6 +850,15 @@
     } catch (e) {}
   });
 
+  function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   // --- Render Bank Logic ---
   async function loadBank() {
     try {
@@ -863,20 +872,22 @@
         el.className = 'bank-item';
         
         const dur = r.durationSec?.toFixed(2) || '0.00';
-        const commit = r.commit?.substring(0,7) || 'unknown';
+        const commit = escapeHtml(r.commit?.substring(0,7) || 'unknown');
+        const safeId = escapeHtml(r.id);
+        const safeName = escapeHtml(r.name);
         
         el.innerHTML = `
           <div class="bank-item-header">
-            <input type="text" class="bank-item-name" value="${r.name}" data-id="${r.id}">
+            <input type="text" class="bank-item-name" value="${safeName}" data-id="${safeId}">
           </div>
           <div class="bank-item-meta">
             <span>⏱ ${dur}s</span>
             <span class="hash">${commit}</span>
           </div>
           <div class="bank-item-actions">
-            <button class="btn-bank-play" data-id="${r.id}">▶ Play</button>
-            <button class="btn-bank-load" data-id="${r.id}" data-commit="${commit}">Load Score</button>
-            <button class="btn-bank-del" data-id="${r.id}">🗑</button>
+            <button class="btn-bank-play" data-id="${safeId}">▶ Play</button>
+            <button class="btn-bank-load" data-id="${safeId}" data-commit="${commit}">Load Score</button>
+            <button class="btn-bank-del" data-id="${safeId}">🗑</button>
           </div>
         `;
         bankList.appendChild(el);

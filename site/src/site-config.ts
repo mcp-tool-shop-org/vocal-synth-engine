@@ -1,12 +1,13 @@
-import type { SiteConfig } from '@mcptoolshop/site-theme';
+import type { DefaultSiteConfig } from '@mcptoolshop/site-theme';
 
-export const config: SiteConfig = {
+export const config: DefaultSiteConfig = {
   title: 'Vocal Synth Engine',
   description: 'Deterministic vocal instrument engine — additive synthesis, voice presets, real-time WebSocket streaming, multi-user jam sessions, cockpit UI',
   logoBadge: 'VS',
   brandName: 'Vocal Synth Engine',
   repoUrl: 'https://github.com/mcp-tool-shop-org/vocal-synth-engine',
-  npmUrl: 'https://www.npmjs.com/package/@mcptoolshop/vocal-synth-engine',
+  packageUrl: 'https://www.npmjs.com/package/@mcptoolshop/vocal-synth-engine',
+  packageLabel: 'npm',
   footerText: 'MIT Licensed — built by <a href="https://github.com/mcp-tool-shop-org" style="color:var(--color-muted);text-decoration:underline">mcp-tool-shop-org</a>',
 
   hero: {

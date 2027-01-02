@@ -12,6 +12,13 @@ import type { ClientMessage } from '../types/live.js';
 import type { JamClientMessage } from '../types/jam.js';
 import { getLogger } from './util/logger.js';
 import { attachHeartbeat } from './util/wsHeartbeat.js';
+import {
+  createWsRateLimiter,
+  getMaxJamConnections,
+  getWsMaxPayloadBytes,
+  isAllowedWsOrigin,
+  parseWsRequestUrl,
+} from './util/wsSecurity.js';
 import { installGracefulShutdown } from './util/gracefulShutdown.js';
 import { getRenderQueue } from './services/renderQueue.js';
 
@@ -41,14 +48,27 @@ async function startDevServer() {
 
   // ── WebSocket: Live Mode ───────────────────────────────────
   const MAX_CONCURRENT_SESSIONS = Number(process.env.MAX_LIVE_SESSIONS) || 4;
-  const wss = new WebSocketServer({ noServer: true, handleProtocols: handleWsProtocols });
+  const WS_MAX_PAYLOAD = getWsMaxPayloadBytes();
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: WS_MAX_PAYLOAD,
+    handleProtocols: handleWsProtocols,
+  });
   const activeSessions = new Map<WebSocket, LiveSession>();
 
   // SB-004: heartbeat ping/pong so dead clients are reaped, not leaked.
   attachHeartbeat(wss, 'live');
 
   wss.on('connection', (ws, req) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host}`);
+    if (!isAllowedWsOrigin(req.headers.origin)) {
+      ws.close(4003, 'Forbidden origin');
+      return;
+    }
+    const url = parseWsRequestUrl(req);
+    if (!url) {
+      ws.close(4000, 'Malformed request URL');
+      return;
+    }
     const token = extractWsToken(req, url);
     if (!requireWsAuth(token)) {
       ws.close(4001, 'Unauthorized');
@@ -110,24 +130,50 @@ async function startDevServer() {
   });
 
   // ── WebSocket: Jam Mode ──────────────────────────────────────
+  const MAX_JAM_CONNECTIONS = getMaxJamConnections();
   const jamManager = new JamSessionManager();
-  const wssJam = new WebSocketServer({ noServer: true, handleProtocols: handleWsProtocols });
+  const wssJam = new WebSocketServer({
+    noServer: true,
+    maxPayload: WS_MAX_PAYLOAD,
+    handleProtocols: handleWsProtocols,
+  });
 
   // SB-004: same heartbeat policy for jam sessions.
   attachHeartbeat(wssJam, 'jam');
 
   wssJam.on('connection', (ws, req) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host}`);
+    if (!isAllowedWsOrigin(req.headers.origin)) {
+      ws.close(4003, 'Forbidden origin');
+      return;
+    }
+    const url = parseWsRequestUrl(req);
+    if (!url) {
+      ws.close(4000, 'Malformed request URL');
+      return;
+    }
     const token = extractWsToken(req, url);
     if (!requireWsAuth(token)) {
       ws.close(4001, 'Unauthorized');
       return;
     }
+    if (jamManager.activeConnectionCount >= MAX_JAM_CONNECTIONS) {
+      ws.close(4002, `Jam server full (${jamManager.activeConnectionCount}/${MAX_JAM_CONNECTIONS})`);
+      return;
+    }
 
+    const allowMessage = createWsRateLimiter();
     jamManager.onConnect(ws);
     logger.info({ connections: jamManager.activeConnectionCount, sessions: jamManager.activeSessionCount }, 'jam_session_connected');
 
     ws.on('message', async (raw) => {
+      if (!allowMessage()) {
+        ws.send(JSON.stringify({
+          type: 'jam_error',
+          code: 'RATE_LIMITED',
+          message: 'Too many jam messages; slow down',
+        }));
+        return;
+      }
       try {
         // S-012 + S-013: validate parsed JSON against the jam discriminated
         // union BEFORE jamManager.handleMessage routes it.  session_create
@@ -177,7 +223,12 @@ async function startDevServer() {
   server.removeAllListeners('upgrade');
 
   server.on('upgrade', (req, socket, head) => {
-    const { pathname } = new URL(req.url || '/', `http://${req.headers.host}`);
+    const parsedUrl = parseWsRequestUrl(req);
+    if (!parsedUrl) {
+      socket.destroy();
+      return;
+    }
+    const { pathname } = parsedUrl;
     if (pathname === '/ws') {
       wss.handleUpgrade(req, socket, head, (ws) => {
         wss.emit('connection', ws, req);

@@ -149,7 +149,7 @@ renderRouter.post('/', validateBody(renderBodySchema), async (req, res, next) =>
     const queue = getRenderQueue();
     let queued;
     try {
-      queued = queue.submit({ score, config, requestId: req.requestId });
+      queued = queue.submit({ score, config, requestId: req.requestId, createdBy: req.userId });
     } catch (err: any) {
       if (err?.code === 'RENDER_QUEUE_FULL') {
         throw new HttpError(503, err.code, err.message, {
@@ -244,6 +244,17 @@ renderRouter.post('/', validateBody(renderBodySchema), async (req, res, next) =>
  */
 const JOB_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
 
+function assertCanAccessJob(req: any, queue: ReturnType<typeof getRenderQueue>, jobId: string): void {
+  const principal = req.principal;
+  if (!principal || principal.admin) return;
+  const owner = queue.getJobOwner(jobId);
+  if (owner && owner !== principal.id) {
+    throw new HttpError(403, 'FORBIDDEN', 'This render job belongs to another user', {
+      hint: 'Use an admin key, or only cancel jobs you submitted',
+    });
+  }
+}
+
 renderRouter.delete('/jobs/:jobId', (req, res, next) => {
   try {
     const jobId = req.params.jobId;
@@ -253,6 +264,7 @@ renderRouter.delete('/jobs/:jobId', (req, res, next) => {
       });
     }
     const queue = getRenderQueue();
+    assertCanAccessJob(req, queue, jobId);
     const outcome = queue.cancel(jobId);
     if (outcome === 'unknown') {
       throw new HttpError(404, 'JOB_NOT_FOUND', `No queued or in-flight job matches ${jobId}`, {
@@ -278,6 +290,7 @@ renderRouter.post('/jobs/:jobId/cancel', (req, res, next) => {
       });
     }
     const queue = getRenderQueue();
+    assertCanAccessJob(req, queue, jobId);
     const outcome = queue.cancel(jobId);
     if (outcome === 'unknown') {
       throw new HttpError(404, 'JOB_NOT_FOUND', `No queued or in-flight job matches ${jobId}`, {
@@ -300,20 +313,32 @@ renderRouter.post('/jobs/:jobId/cancel', (req, res, next) => {
  * middleware, and doesn't need bidirectional traffic.  The existing /ws
  * channel stays focused on Live Mode audio.
  */
-renderRouter.get('/events', (req, res) => {
+renderRouter.get('/events', (req, res, next) => {
   const jobId = typeof req.query.jobId === 'string' ? req.query.jobId : undefined;
+  const queue = getRenderQueue();
+  const principal = (req as any).principal;
+  if (jobId) {
+    try {
+      assertCanAccessJob(req, queue, jobId);
+    } catch (err) {
+      return next(err);
+    }
+  }
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
   res.setHeader('Connection', 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no'); // disable nginx response buffering
   res.flushHeaders?.();
 
-  const queue = getRenderQueue();
   // Send an initial comment so the client knows the stream is live.
   res.write(`: connected to render queue (depth=${queue.depth})\n\n`);
 
   const onEvent = (ev: RenderJobEvent) => {
     if (jobId && ev.jobId !== jobId) return;
+    if (principal && !principal.admin) {
+      const owner = queue.getJobOwner(ev.jobId);
+      if (owner !== principal.id) return;
+    }
     res.write(`event: ${ev.type}\n`);
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
     if (jobId && (ev.type === 'done' || ev.type === 'failed' || ev.type === 'cancelled')) {

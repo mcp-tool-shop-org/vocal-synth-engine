@@ -80,12 +80,16 @@ jobs:
         # On schedule, run Linux only (the weekly audit does not need the ~2x
         # Windows runner); push/pull_request keep both OSes so the required PR
         # checks still cover Windows.
+        # Note: legacy node-20 cells remain required by main branch protection;
+        # Node 24 LTS is also tested on Ubuntu to match production shipping.
         os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
-        node-version: [20, 22, 26]
+        node-version: [20, 22, 24, 26]
         exclude:
           # Keep Windows runner cost constant at 2 cells (Node 20 & 22 required
-          # checks) while Ubuntu tests 20, 22, and 26 (matching the Linux
-          # Dockerfile node:26-slim runtime).
+          # checks) while Ubuntu tests 20, 22, 24 (active LTS), and 26 (matching
+          # the Linux Dockerfile node:26-slim runtime).
+          - os: windows-latest
+            node-version: 24
           - os: windows-latest
             node-version: 26
     env:
@@ -93,7 +97,7 @@ jobs:
       FORCE_COLOR: '0'
       # 'true' on the one leg whose coverage and test results go to Codecov,
       # on a pull request or a push to the default branch.
-      COVERAGE_LEG: ${{ matrix.os == 'ubuntu-latest' && matrix.node-version == 20 && (github.event_name == 'pull_request' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
+      COVERAGE_LEG: ${{ matrix.os == 'ubuntu-latest' && matrix.node-version == 22 && (github.event_name == 'pull_request' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
     defaults:
       run:
         shell: bash
@@ -155,6 +159,12 @@ jobs:
 
       - name: Build
         run: npm run build:server
+
+      - name: Type-check cockpit app
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
+        run: |
+          npm --prefix apps/cockpit ci
+          npx --prefix apps/cockpit tsc --noEmit -p apps/cockpit/tsconfig.json
 
       - name: Exercise the dogfood smoke check and its failure path
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22

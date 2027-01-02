@@ -1,5 +1,5 @@
 /* Vocal Synth — Slate Dark + Acoustic Emerald WCAG 2.1 AA+ tokens for Starlight Handbook */
-:root,
+:root:not([data-theme='light']),
 :root[data-theme='dark'] {
   --sl-color-accent-low: #143529;
   --sl-color-accent: #34d399;
